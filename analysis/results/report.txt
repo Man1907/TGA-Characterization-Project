@@ -1,0 +1,202 @@
+
+========================================================================
+1. DATA
+========================================================================
+base oils with TGA Noack : 15  (sources: US7282134, US7476645)
+formulated blends        : 6
+Noack range              : 0.90 to 49.18 wt%  (sd 13.27)
+features                 : kv100, visc_index, paraffins_pct, monocyclo_pct, multicyclo_pct, pour_point_c
+
+========================================================================
+2. NOACK PREDICTION, leave-one-out on 15 base oils
+========================================================================
+       model  n    mae    rmse      r2  mape_pct  max_abs_err
+power_law_kv 15 1.5084  1.7517  0.9813   34.3889       3.4638
+         gbm 15 3.0695  5.3744  0.8242   54.6569      16.7556
+         gpr 15 3.4896  4.9309  0.8520   73.4132      12.8418
+       ridge 15 7.1788  9.5271  0.4475  171.1985      23.6677
+        mean 15 9.6924 13.7330 -0.1480  218.2840      40.8271
+
+best: power_law_kv  (84% better than predicting the mean)
+NOTE: no ML model beats the one-parameter viscosity power law.
+      Report that. Composition adds nothing on this data.
+
+========================================================================
+3. PHYSICAL BASELINE
+========================================================================
+fitted law: Noack = 586 * KV100^-2.65
+in-sample R2: 0.9865
+
+residual correlation with composition (what ML would have to use):
+  visc_index         n=15  r=-0.005
+  paraffins_pct      n=15  r=-0.273
+  monocyclo_pct      n=15  r=+0.248
+  multicyclo_pct     n=15  r=+0.424
+  pour_point_c       n=15  r=-0.543  *
+  (* = |r| above the 5% critical value 0.516; with 5 features tested, expect one by chance)
+
+========================================================================
+4. EXTRAPOLATION TO FORMULATED BLENDS
+========================================================================
+                                                         name  kv100  noack_wt_pct  pred  error
+     0W-20 synthetic engine oil: GTL 4 + PAO 40 (Durasyn 174)   7.09         14.36  3.29 -11.07
+10W-30 synthetic engine oil: GTL 8 + PAO 100 (Mobil SHF-1003)  12.54          3.65  0.73  -2.92
+   0W-20 all-PAO engine oil: PAO 4 + PAO 8 (Chevron Phillips)   7.56          7.19  2.78  -4.41
+0W-20 synthetic engine oil: GTL 4 + PAO 25 (Chevron Phillips)   6.98         13.77  3.43 -10.34
+ 5W-30 synthetic engine oil: GTL 4 + PAO 100 (Mobil SHF-1003)  11.32          9.60  0.96  -8.64
+                      0W-20 all-GTL engine oil: GTL 4 + GTL 8   7.09          8.86  3.29  -5.57
+
+MAE on blends 7.16 wt%  vs 1.51 wt% on base oils
+bias -7.16 wt% -- the law under-predicts every blend.
+A blend's viscosity is a weighted average; its volatility is set by
+the lightest component. One number cannot carry both.
+
+mass balance: each component at its own Noack, mass-weighted
+                                                         name  measured  base_oil_sum  excess  share_explained
+     0W-20 synthetic engine oil: GTL 4 + PAO 40 (Durasyn 174)     14.36         10.72    3.64             0.75
+10W-30 synthetic engine oil: GTL 8 + PAO 100 (Mobil SHF-1003)      3.65          2.14    1.51             0.59
+   0W-20 all-PAO engine oil: PAO 4 + PAO 8 (Chevron Phillips)      7.19          6.14    1.05             0.85
+0W-20 synthetic engine oil: GTL 4 + PAO 25 (Chevron Phillips)     13.77         10.22    3.55             0.74
+ 5W-30 synthetic engine oil: GTL 4 + PAO 100 (Mobil SHF-1003)      9.60          7.20    2.40             0.75
+                      0W-20 all-GTL engine oil: GTL 4 + GTL 8      8.86          6.82    2.04             0.77
+
+base oils alone explain 59%-85% of blend Noack; the excess is always positive, mean 2.36 wt%,
+MAE 0.83 wt% around that mean -- a starting model for the blend-feature milestone.
+
+========================================================================
+5. WHAT THE GP USED
+========================================================================
+  kv100              0.993
+  multicyclo_pct     0.007
+  visc_index         0.000
+  paraffins_pct      0.000
+  monocyclo_pct      0.000
+  pour_point_c       0.000
+
+========================================================================
+6. ISOCONVERSIONAL KINETICS (mineral oil, 5 heating rates)
+========================================================================
+ conversion  ea_kas  ea_fwo  r2_kas  r2_fwo  t_min_c  t_max_c
+        0.1  121.29  124.05    0.92    0.93   261.55   301.85
+        0.2  115.81  119.25    0.88    0.90   285.25   329.85
+        0.3  108.08  112.18    0.87    0.89   299.85   349.85
+        0.4  111.70  115.84    0.88    0.90   311.55   364.85
+        0.5  106.79  111.37    0.88    0.90   322.25   379.85
+        0.6  112.38  116.88    0.86    0.88   335.25   392.35
+        0.7  112.59  117.26    0.89    0.91   345.65   404.85
+        0.8  108.81  113.86    0.91    0.93   355.05   419.85
+        0.9  111.72  116.89    0.96    0.97   370.65   438.85
+
+KAS mean 112.1 kJ/mol, FWO mean 116.4, spread 107-121 (+/-6%)
+published Coats-Redfern: 71.1, 72.5, 75.7, 75.7, 89.0 -- those drift
+25% with heating rate, which is an instrument setting, not chemistry.
+
+========================================================================
+7. ADDITIVE EFFECT (Mobil Jet Oil, +1% BHT)
+========================================================================
+volatility check 150-270 C: mean diff +0.20% (pure evaporation would give -1.0%) -> acting chemically
+    1% loss  base  244.0  treated  261.5  shift  +17.6 C
+    5% loss  base  309.2  treated  334.6  shift  +25.4 C
+   25% loss  base  378.1  treated  398.0  shift  +19.9 C
+   50% loss  base  404.9  treated  420.1  shift  +15.2 C
+   75% loss  base  422.7  treated  434.6  shift  +11.9 C
+   99% loss  base  456.2  treated  465.2  shift   +9.0 C
+
+peak protection +26.1 C, decaying to +9.0 C -- the additive is consumed as it works.
+
+========================================================================
+8. CURVE PARAMETERS FOR THE APP (simulator/app.py)
+========================================================================
+raw curves (least-squares fits):
+                                         sample_id    fit  n_points  heating_rate  T_main  w_main  f_light  ash_pct    r2  w_single  noack_250c_pct
+              Mobil Jet Oil (aviation turbine oil)   full       144          9.88 407.482  15.270    0.115      0.0 1.000    20.287           0.042
+     Mobil Jet Oil (aviation turbine oil) + 1% BHT   full       118          9.94 422.162  12.743    0.113      0.0 0.999    17.138           0.001
+ Mineral gasoline-engine oil (Jumbo Oils), 5 C/min single         9          5.00 322.049  25.722    0.000      0.0 0.996    25.722           5.726
+Mineral gasoline-engine oil (Jumbo Oils), 10 C/min single         9         10.00 332.042  29.097    0.000      0.0 0.998    29.097           5.628
+Mineral gasoline-engine oil (Jumbo Oils), 20 C/min single         9         20.00 344.953  29.804    0.000      0.0 0.999    29.804           3.970
+Mineral gasoline-engine oil (Jumbo Oils), 30 C/min single         9         30.00 353.893  29.597    0.000      0.0 0.999    29.597           2.902
+Mineral gasoline-engine oil (Jumbo Oils), 40 C/min single         9         40.00 377.469  32.056    0.000      0.0 0.997    32.056           1.841
+
+width prior w_main = 20.29 C (median single-step width, raw curves at 10 +/- 1 C/min)
+heating-rate shift dT_main/dln(beta) = 23.8 C (Al-Bayaty, 5 rates)
+
+anchored training rows: 21 (15 base oils, 6 blends)
+anchor self-check: max |implied - measured Noack| = 9.70e-08 wt%  OK
+
+leave-one-out over all anchored rows; T_main prediction converted to Noack;
+90% interval = 50 bootstraps + out-of-bag residuals:
+           engine     rows  n   mae  rmse     r2  ci90_coverage
+Power law (KV100) base_oil 15 1.544 1.849  0.979          0.933
+Power law (KV100)    blend  6 7.131 7.754 -3.410          0.833
+Power law (KV100)      all 21 3.140 4.429  0.839          0.905
+        SVR (RBF) base_oil 15 3.565 7.168  0.687          0.933
+        SVR (RBF)    blend  6 3.874 4.016 -0.183          1.000
+        SVR (RBF)      all 21 3.654 6.427  0.661          0.952
+    Random Forest base_oil 15 4.272 9.241  0.480          0.867
+    Random Forest    blend  6 4.395 5.057 -0.876          1.000
+    Random Forest      all 21 4.307 8.265  0.439          0.905
+
+The power law is fitted on base oils only, so its blend rows are
+extrapolation (section 4). SVR/RF see di_pct and learn the blend offset
+from 6 rows. Intervals are point-model spread + out-of-bag residuals.
+
+========================================================================
+9. BHT SIMULATION (src/additives.py)
+========================================================================
+1 wt% BHT applied to the untreated jet oil, compared with the measured
++1% BHT run (1-99 % mass window; t_on = 194 C):
+             rmse_wt_pct  max_abs_wt_pct
+raw base           0.065           0.215
+fitted base        1.735           2.884
+'raw base' checks the transform itself; 'fitted base' adds the sigmoid
+fit error of the base curve, which is what the app starts from.
+
+simulated doses on anchored oils (t_on = 250 C, d_half = 0.5 wt%):
+                                                          oil      model  bht_pct    g  noack  t50_c  t90_c
+                                         GTL base oil 4.1 cSt saturating     0.00 0.00  14.43 286.11 330.69
+                                         GTL base oil 4.1 cSt saturating     0.25 0.50  14.42 295.01 342.30
+                                         GTL base oil 4.1 cSt saturating     0.50 0.75  14.42 299.46 348.10
+                                         GTL base oil 4.1 cSt saturating     1.00 1.00  14.41 303.91 353.90
+                                         GTL base oil 4.1 cSt saturating     2.00 1.20  14.41 307.47 358.55
+                                         GTL base oil 4.1 cSt     linear     0.00 0.00  14.43 286.11 330.69
+                                         GTL base oil 4.1 cSt     linear     0.25 0.25  14.43 290.56 336.50
+                                         GTL base oil 4.1 cSt     linear     0.50 0.50  14.42 295.01 342.30
+                                         GTL base oil 4.1 cSt     linear     1.00 1.00  14.41 303.91 353.90
+                                         GTL base oil 4.1 cSt     linear     2.00 2.00  14.40 321.70 377.12
+                                         GTL base oil 9.7 cSt saturating     0.00 0.00   0.90 345.38 389.96
+                                         GTL base oil 9.7 cSt saturating     0.25 0.50   0.90 356.34 399.10
+                                         GTL base oil 9.7 cSt saturating     0.50 0.75   0.89 361.82 403.67
+                                         GTL base oil 9.7 cSt saturating     1.00 1.00   0.89 367.30 408.24
+                                         GTL base oil 9.7 cSt saturating     2.00 1.20   0.88 371.69 411.89
+                                         GTL base oil 9.7 cSt     linear     0.00 0.00   0.90 345.38 389.96
+                                         GTL base oil 9.7 cSt     linear     0.25 0.25   0.90 350.86 394.53
+                                         GTL base oil 9.7 cSt     linear     0.50 0.50   0.90 356.34 399.10
+                                         GTL base oil 9.7 cSt     linear     1.00 1.00   0.89 367.30 408.24
+                                         GTL base oil 9.7 cSt     linear     2.00 2.00   0.87 389.23 426.52
+10W-30 synthetic engine oil: GTL 8 + PAO 100 (Mobil SHF-1003) saturating     0.00 0.00   3.65 316.41 360.98
+10W-30 synthetic engine oil: GTL 8 + PAO 100 (Mobil SHF-1003) saturating     0.25 0.50   3.64 328.84 371.63
+10W-30 synthetic engine oil: GTL 8 + PAO 100 (Mobil SHF-1003) saturating     0.50 0.75   3.64 335.05 376.95
+10W-30 synthetic engine oil: GTL 8 + PAO 100 (Mobil SHF-1003) saturating     1.00 1.00   3.63 341.27 382.27
+10W-30 synthetic engine oil: GTL 8 + PAO 100 (Mobil SHF-1003) saturating     2.00 1.20   3.63 346.24 386.53
+10W-30 synthetic engine oil: GTL 8 + PAO 100 (Mobil SHF-1003)     linear     0.00 0.00   3.65 316.41 360.98
+10W-30 synthetic engine oil: GTL 8 + PAO 100 (Mobil SHF-1003)     linear     0.25 0.25   3.65 322.62 366.31
+10W-30 synthetic engine oil: GTL 8 + PAO 100 (Mobil SHF-1003)     linear     0.50 0.50   3.64 328.84 371.63
+10W-30 synthetic engine oil: GTL 8 + PAO 100 (Mobil SHF-1003)     linear     1.00 1.00   3.63 341.27 382.27
+10W-30 synthetic engine oil: GTL 8 + PAO 100 (Mobil SHF-1003)     linear     2.00 2.00   3.62 366.12 403.55
+
+Noack barely moves: the gate keeps BHT off evaporation below 250 C.
+Only the 1 % rows rest on measurement; the rest depend on the assumed
+dose model, which one measured dose cannot pick.
+
+========================================================================
+OUTPUT
+========================================================================
+C:\TGA_Char\TGA-Characterization-Project\analysis\results/metrics.csv, kinetics_ea.csv, report.txt,
+C:\TGA_Char\TGA-Characterization-Project\analysis\results/curve_training_table.csv, reference_curve_fits.csv, curve_model_loo.csv, bht_dose_table.csv
+  C:\TGA_Char\TGA-Characterization-Project\analysis\figures\1_parity.png
+  C:\TGA_Char\TGA-Characterization-Project\analysis\figures\2_power_law.png
+  C:\TGA_Char\TGA-Characterization-Project\analysis\figures\3_blend_extrapolation.png
+  C:\TGA_Char\TGA-Characterization-Project\analysis\figures\4_feature_importance.png
+  C:\TGA_Char\TGA-Characterization-Project\analysis\figures\5_kinetics.png
+  C:\TGA_Char\TGA-Characterization-Project\analysis\figures\6_additive_protection.png
+  C:\TGA_Char\TGA-Characterization-Project\analysis\figures\7_bht_simulation.png

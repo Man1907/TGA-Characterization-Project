@@ -1,0 +1,104 @@
+
+========================================================================
+1. DATA
+========================================================================
+base oils with TGA Noack : 15  (sources: US7282134, US7476645)
+formulated blends        : 6
+Noack range              : 0.90 to 49.18 wt%  (sd 13.27)
+features                 : kv100, visc_index, paraffins_pct, monocyclo_pct, multicyclo_pct, pour_point_c
+
+========================================================================
+2. NOACK PREDICTION, leave-one-out on 15 base oils
+========================================================================
+       model  n    mae    rmse      r2  mape_pct  max_abs_err
+power_law_kv 15 1.5084  1.7517  0.9813   34.3889       3.4638
+         gbm 15 3.0747  5.3122  0.8282   56.8556      16.7556
+         gpr 15 3.4896  4.9309  0.8520   73.4132      12.8418
+       ridge 15 7.1788  9.5271  0.4475  171.1985      23.6677
+        mean 15 9.6924 13.7330 -0.1480  218.2840      40.8271
+
+best: power_law_kv  (84% better than predicting the mean)
+NOTE: no ML model beats the one-parameter viscosity power law.
+      Report that. Composition adds nothing on this data.
+
+========================================================================
+3. PHYSICAL BASELINE
+========================================================================
+fitted law: Noack = 586 * KV100^-2.65
+in-sample R2: 0.9865
+
+residual correlation with composition (what ML would have to use):
+  visc_index         n=15  r=-0.005
+  paraffins_pct      n=15  r=-0.273
+  monocyclo_pct      n=15  r=+0.248
+  multicyclo_pct     n=15  r=+0.424
+  pour_point_c       n=15  r=-0.543  *
+  (* = |r| above the 5% critical value 0.516; with 5 features tested, expect one by chance)
+
+========================================================================
+4. EXTRAPOLATION TO FORMULATED BLENDS
+========================================================================
+        sample_id  kv100  noack_wt_pct  pred  error
+  0W20-FT4A-PAO40   7.09         14.36  3.29 -11.07
+10W30-FT8B-PAO100  12.54          3.65  0.73  -2.92
+        FT4A-PAO8   7.56          7.19  2.78  -4.41
+       FT4A-PAO25   6.98         13.77  3.43 -10.34
+      FT4B-PAO100  11.32          9.60  0.96  -8.64
+     allFTBO-0W20   7.09          8.86  3.29  -5.57
+
+MAE on blends 7.16 wt%  vs 1.51 wt% on base oils
+bias -7.16 wt% -- the law under-predicts every blend.
+A blend's viscosity is a weighted average; its volatility is set by
+the lightest component. One number cannot carry both.
+
+========================================================================
+5. WHAT THE GP USED
+========================================================================
+  kv100              0.998
+  multicyclo_pct     0.002
+  visc_index         0.000
+  paraffins_pct      0.000
+  monocyclo_pct      0.000
+  pour_point_c       0.000
+
+========================================================================
+6. ISOCONVERSIONAL KINETICS (mineral oil, 5 heating rates)
+========================================================================
+ conversion  ea_kas  ea_fwo  r2_kas  r2_fwo  t_min_c  t_max_c
+        0.1  121.29  124.05    0.92    0.93   261.55   301.85
+        0.2  115.81  119.25    0.88    0.90   285.25   329.85
+        0.3  108.08  112.18    0.87    0.89   299.85   349.85
+        0.4  111.70  115.84    0.88    0.90   311.55   364.85
+        0.5  106.79  111.37    0.88    0.90   322.25   379.85
+        0.6  112.38  116.88    0.86    0.88   335.25   392.35
+        0.7  112.59  117.26    0.89    0.91   345.65   404.85
+        0.8  108.81  113.86    0.91    0.93   355.05   419.85
+        0.9  111.72  116.89    0.96    0.97   370.65   438.85
+
+KAS mean 112.1 kJ/mol, FWO mean 116.4, spread 107-121 (+/-6%)
+published Coats-Redfern: 71.1, 72.5, 75.7, 75.7, 89.0 -- those drift
+25% with heating rate, which is an instrument setting, not chemistry.
+
+========================================================================
+7. ADDITIVE EFFECT (Mobil Jet Oil, +1% BHT)
+========================================================================
+volatility check 150-270 C: mean diff +0.20% (pure evaporation would give -1.0%) -> acting chemically
+    1% loss  base  244.0  treated  261.5  shift  +17.6 C
+    5% loss  base  309.2  treated  334.6  shift  +25.4 C
+   25% loss  base  378.1  treated  398.0  shift  +19.9 C
+   50% loss  base  404.9  treated  420.1  shift  +15.2 C
+   75% loss  base  422.7  treated  434.6  shift  +11.9 C
+   99% loss  base  456.2  treated  465.2  shift   +9.0 C
+
+peak protection +26.1 C, decaying to +9.0 C -- the additive is consumed as it works.
+
+========================================================================
+OUTPUT
+========================================================================
+results/metrics.csv, kinetics_ea.csv, report.txt
+  figures/1_parity.png
+  figures/2_power_law.png
+  figures/3_blend_extrapolation.png
+  figures/4_feature_importance.png
+  figures/5_kinetics.png
+  figures/6_additive_protection.png
