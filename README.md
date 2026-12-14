@@ -18,7 +18,10 @@ python -m venv .venv
 ```
 
 The full model description, mathematics and chemistry, written for the paper,
-is in [docs/model_report.md](docs/model_report.md).
+is in [docs/model_report.md](docs/model_report.md). The technical questions
+answered before the blend mass-balance engine was built (model equations,
+BHT dose behaviour, the experiment plan, literature) are in
+[docs/technical_qa.md](docs/technical_qa.md).
 
 ## Layout
 
@@ -45,6 +48,7 @@ data/
   ionic_liquids/        10 raw TGA curves of ionic liquids, not used yet
 docs/
   model_report.md       report for the manuscript
+  technical_qa.md       pre-mass-balance technical Q&A and step assessment
 archive/                superseded files kept for reference, not used
 ```
 
