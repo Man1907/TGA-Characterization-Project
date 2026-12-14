@@ -63,10 +63,48 @@ _BLENDS_WO = [
 ]
 DI_PACKAGES = {
  "A": "Unnamed 'standard passenger car' DI package, 10.35 wt% (US 7,476,645; "
-      "taken to be WO 2005/066314 'PCMO DI Pkg. #1', also 10.35 wt%)",
+      "WO 2006/019821 'GF-3 Additive #2', whose Comparative Engine Oil 2 is the "
+      "US 7,476,645 all-GTL 0W-20 formulation; taken to be WO 2005/066314 "
+      "'PCMO DI Pkg. #1', also 10.35 wt%)",
  "B": "WO 2005/066314 'PCMO DI Pkg. #2', 13.4 wt%",
- "C": "WO 2005/066314 'PCMO DI Pkg. #3', 11.3 wt%",
+ "C": "WO 2005/066314 'PCMO DI Pkg. #3', 11.3 wt% (taken to be WO 2006/019821 "
+      "'GF-3 Additive #1', also 11.30 wt%)",
+ "D": "Mid-SAPS passenger-car package (US 9,222,049), 10 and 12.5 wt%",
 }
+
+# Further blends from two more patents. Noack method differs by source:
+# US 9,222,049 measures blends AND their base oils by ASTM D5800 (Noack
+# evaporator), so its mass balance is internally consistent; WO 2006/019821
+# does not state the method for Table 5. Blend VI is not printed (NaN).
+# US9222049-C4 carries 0.5 wt% styrene-isoprene viscosity-modifier
+# concentrate (Infineum SV 151). It is NOT counted in vii_pct: that term is
+# the 10 wt% OCP concentrate of WO 2005/066314, a different product, and a
+# 0.5 wt% row would otherwise set it alone when package A is held out
+# (at the OCP rate it would add ~0.2 wt%, below this patent's scatter).
+BLEND_COLS_MORE = BLEND_COLS_WO + ["source", "noack_method"]
+_SRC_821 = "WO 2006/019821 A2, Tables 4-5 (scan)"
+_SRC_049 = "US 9,222,049 B2, Table 2"
+_BLENDS_MORE = [
+ ("WO019821-EO1",  6.67, np.nan,  9.0, 11.30, "C", 0.0, 0.0, _SRC_821, "not stated"),
+ ("US9222049-Ex1", 5.15, np.nan, 13.4, 10.0,  "D", 0.0, 0.2, _SRC_049, "ASTM D5800"),
+ ("US9222049-Ex2", 5.40, np.nan, 14.5, 12.5,  "D", 0.0, 0.2, _SRC_049, "ASTM D5800"),
+ ("US9222049-C1",  6.31, np.nan, 13.3, 12.5,  "D", 0.0, 0.2, _SRC_049, "ASTM D5800"),
+ ("US9222049-C2",  5.89, np.nan, 14.0, 12.5,  "D", 0.0, 0.2, _SRC_049, "ASTM D5800"),
+ ("US9222049-C3",  5.47, np.nan, 23.4, 12.5,  "D", 0.0, 0.2, _SRC_049, "ASTM D5800"),
+ ("US9222049-C4",  5.55, np.nan, 25.6, 12.5,  "D", 0.0, 0.2, _SRC_049, "ASTM D5800"),
+]
+
+# Base-oil mixtures with NO additives (US 8,658,018 B2 Table III, ASTM D5800;
+# components in its Tables I-II). Used only to check the component sum, which
+# the mass balance assumes is exact without a DI package. Not training rows:
+# with x_DI = 0 they carry no information for the excess fit.
+BASE_MIXES = [   # (id, [(component, wt%)], measured Noack)
+ ("US8658018-A",  [("FT-A-US8658018", 50), ("EM-330SN", 50)], 22.02),
+ ("US8658018-B",  [("FT-C-US8658018", 50), ("EM-330SN", 50)], 16.66),
+ ("US8658018-C",  [("FT-A-US8658018", 70), ("EM-330SN", 30)], 28.31),
+ ("US8658018-D",  [("FT-C-US8658018", 70), ("EM-330SN", 30)], 21.08),
+ ("US8658018-E",  [("EM-100SN", 67), ("EM-CORE150", 33)], 25.00),
+]
 
 # Al-Bayaty 2015 Table 1: residual fraction vs temperature (K), 5 heating rates.
 _BETA  = np.array([5.,10.,20.,30.,40.])
@@ -132,6 +170,20 @@ NAMES = {
                    "Part-synthetic passenger-car engine oil, SAE 10W-50"),
  "WO066314-Ex12": ("15W-50 engine oil: GTL 6.3 + Group II 600R + OCP VI improver",
                    "Part-synthetic passenger-car engine oil, SAE 15W-50"),
+ "WO019821-EO1":  ("0W-20 all-GTL engine oil: GTL 4.5 + GTL 9.8 (DI package C)",
+                   "Fully synthetic passenger-car engine oil, SAE 0W-20"),
+ "US9222049-Ex1": ("0W-XX GTL engine oil: GTL 4, 10 % mid-SAPS DI (package D)",
+                   "Fully synthetic passenger-car engine oil, SAE 0W-XX"),
+ "US9222049-Ex2": ("0W-XX GTL engine oil: GTL 4, 12.5 % mid-SAPS DI (package D)",
+                   "Fully synthetic passenger-car engine oil, SAE 0W-XX"),
+ "US9222049-C1":  ("Group III engine oil: Yubase 4 (package D)",
+                   "Mineral Group III passenger-car engine oil"),
+ "US9222049-C2":  ("0W-20 Group III engine oil: Yubase 4+ (package D)",
+                   "Mineral Group III passenger-car engine oil, SAE 0W-20"),
+ "US9222049-C3":  ("Group II/III engine oil: Yubase 3 + Yubase 4 (package D)",
+                   "Mineral Group II/III passenger-car engine oil"),
+ "US9222049-C4":  ("Group II/III engine oil: Yubase 3 + Yubase 4 + 0.5 % VM (package D)",
+                   "Mineral Group II/III passenger-car engine oil"),
 }
 # WO066314 Table IV names its base oils by that application's example
 # numbers and Chevron sample IDs. "Example 2" is NGQ9608 (KV100 4.415, VI 147
@@ -167,6 +219,11 @@ def blends():
 def blends_wo066314():
     """WO 2005/066314 A1 Table IV, the six oils with a TGA Noack."""
     return _with_names(pd.DataFrame(_BLENDS_WO, columns=BLEND_COLS_WO))
+
+
+def blends_more():
+    """WO 2006/019821 Engine Oil 1 and US 9,222,049 Table 2 (D5800 Noack)."""
+    return _with_names(pd.DataFrame(_BLENDS_MORE, columns=BLEND_COLS_MORE))
 
 
 # Raw-curve oils. KV100 is not used anywhere: the workbook does not say which

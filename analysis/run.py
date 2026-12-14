@@ -49,8 +49,10 @@ def main():
         oils = D.base_oils(True); bl = D.blends()
         say(f"base oils with TGA Noack : {len(oils)}  (sources: "
             f"{', '.join(sorted(oils.source.unique()))})", fh)
-        say(f"formulated blends        : {len(B.blend_rows())} ({len(bl)} US7476645, "
-            f"{len(D.blends_wo066314())} WO2005066314)", fh)
+        say(f"formulated blends        : {len(B.blend_rows())} fitted ({len(bl)} US7476645, "
+            f"{len(D.blends_wo066314())} WO2005066314, {len(D.blends_more()) - len(B.CHECK_ONLY)} "
+            f"US9222049) + {len(B.CHECK_ONLY)} check-only + {len(D.BASE_MIXES)} "
+            f"additive-free base-oil mixes", fh)
         say(f"Noack range              : {oils.noack_wt_pct.min():.2f} to "
             f"{oils.noack_wt_pct.max():.2f} wt%  (sd {oils.noack_wt_pct.std():.2f})", fh)
         say(f"features                 : {', '.join(M.FEATURES)}", fh)
@@ -179,6 +181,9 @@ def mass_balance_section(a, pl, fh):
     for r in mb.itertuples():
         say(f"  {r.sample_id:18s} [{r.package}] {r.components}", fh)
     say("", fh)
+    say(B.blend_rows().groupby(["source", "noack_method"]).size().rename("blends")
+        .reset_index().to_string(index=False), fh)
+    say("", fh)
     say(mb[["sample_id", "package", "di_pct", "vii_pct", "measured", "component_sum",
             "excess", "excess_per_unit_di", "share_explained"]]
         .round(2).to_string(index=False), fh)
@@ -207,18 +212,63 @@ def mass_balance_section(a, pl, fh):
            "err_within", "err_unknown"]].round(2).to_string(index=False), fh)
     per.to_csv(Path(a.outdir) / "blend_mass_balance_loo.csv", index=False)
 
+    key = (B.EXCESS_MODELS[0], B.PAO_SOURCES[0])
+    br = B.blend_rows()
+    sub = {"TGA Noack (D6375) only": br[br.noack_method.str.contains("TGA")],
+           "D5800 only (US9222049)": br[br.noack_method == "ASTM D5800"]}
+    say("\nby Noack method of the blend (default model; leave-one-out inside the subset):", fh)
+    for lab, rows_ in sub.items():
+        s_, _ = B.loo(pl, rows_)
+        g_ = s_.set_index(["excess_model", "pao_source"]).loc[key]
+        say(f"  {lab:24s} n={len(rows_):2d}  within MAE {g_.mae_within:.3f}, "
+            f"worst {g_.max_within:.2f}", fh)
+
+    # Treat rate: package D is the only one blended at two levels.
+    tr_ = br[br.sample_id != "US9222049-Ex1"]
+    m2 = B.MassBalance("additive").fit(tr_, pl)
+    r_ = br.set_index("sample_id").loc["US9222049-Ex1"]
+    S_, Sb_ = B.base_sum(B.parse(r_.components), pl)
+    f_ = m2._f("D", Sb_)
+    say("\ntreat rate (package D: US9222049 Ex 1 at 10 wt%, fitted from the five", fh)
+    say("blends at 12.5 wt%, additive form):", fh)
+    say(f"  excess proportional to x_DI: {S_ + 0.10 * f_:.2f}   excess fixed at its 12.5 %"
+        f" value: {S_ + 0.125 * f_:.2f}   measured {r_.noack_measured:.2f} wt%", fh)
+    say("  proportional is closer, but the two differ by 0.3 wt%, well inside this", fh)
+    say("  patent's blend-to-blend scatter (~1 wt%); not a decisive test.", fh)
+
+    # Kept out of the fit.
+    m_ = B.MassBalance().fit(br, pl)
+    for sid, why in B.CHECK_ONLY.items():
+        r_ = B.blend_rows(True).set_index("sample_id").loc[sid]
+        S_, _ = B.base_sum(B.parse(r_.components), pl)
+        say(f"\nnot fitted: {sid} ({why}):", fh)
+        say(f"  component sum {S_:.2f}, predicted (package {r_.di_package}) "
+            f"{m_.predict(r_.components, r_.di_pct, r_.di_package):.2f}, "
+            f"measured {r_.noack_measured:.2f} wt%", fh)
+
+    # No-additive mixtures: how exact is the component sum by itself?
+    bm = B.base_mix_check(pl)
+    say("\nbase-oil mixtures WITHOUT additives (US8658018 Table III, D5800):", fh)
+    say(bm.round(2).to_string(index=False), fh)
+    say(f"  component sum: MAE {bm.error.abs().mean():.2f} wt%, mean error "
+        f"{bm.error.mean():+.2f} ({bm.rel_error.abs().mean():.0%} relative). The", fh)
+    say("  linear sum alone is off by about 5 % of the Noack (these mixes are at", fh)
+    say("  17-28 wt%), so an excess smaller than that is not distinguishable from", fh)
+    say("  mixing non-ideality.", fh)
+    bm.to_csv(Path(a.outdir) / "base_mix_check.csv", index=False)
+
     # Sensitivity: the other reading of US7476645 Table VIII column 1.
     br = B.blend_rows()
     br.loc[br.sample_id == "FT4A-PAO8", "components"] = B.to_str(B.ALT_FT4A_PAO8)
     s_alt, _ = B.loo(pl, br)
-    g0 = summ.set_index(["excess_model", "pao_source"]).loc[(B.EXCESS_MODELS[0], B.PAO_SOURCES[0])]
-    g1 = s_alt.set_index(["excess_model", "pao_source"]).loc[(B.EXCESS_MODELS[0], B.PAO_SOURCES[0])]
+    g0 = summ.set_index(["excess_model", "pao_source"]).loc[key]
+    g1 = s_alt.set_index(["excess_model", "pao_source"]).loc[key]
     say(f"\nall-PAO blend read as Table VIII prints it (31.83 FT-4A + 57.52 PAO-8):", fh)
     say(f"  within MAE {g1.mae_within:.3f} vs {g0.mae_within:.3f} as all-PAO "
         f"(Table IX reading, used).", fh)
-    say("Caveats: DI treat rate never varies within a package (A 10.35, B 13.4,", fh)
-    say("C 11.3 wt%), so scaling with treat rate is still assumed; package A in", fh)
-    say("the WO blends is assumed to be the US7476645 package.", fh)
+    say("Caveats: packages A, B, C are each blended at one treat rate; package A", fh)
+    say("in the WO blends is assumed to be the US7476645 package; D5800 and TGA", fh)
+    say("Noack are treated as the same quantity.", fh)
 
 
 def curve_section(a, fh):

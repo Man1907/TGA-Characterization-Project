@@ -59,7 +59,10 @@ archive/                superseded files kept for reference, not used
 | US 7,282,134 B2 / US 7,083,713 B2 | 21 GTL base oils (15 with Noack) | TGA Noack (ASTM D6375), KV100, VI, FIMS composition, pour, cloud |
 | US 7,476,645 B2, Tables VI–IX | 1 GTL base oil + 6 finished engine oils | Noack of 0W-20, 5W-30, 10W-30 oils with known blend ratios |
 | WO 2005/066314 A1, Table IV (scan) | 6 finished engine oils | Noack of 0W-20 to 15W-50 oils, 3 different DI packages, 2 with an OCP VI improver |
-| CPChem Synfluid brochure; Chevron 600R data sheet | component Noack | PAO 4 (13.6), PAO 8 (3.8), Group II 600R (2 wt%) |
+| US 9,222,049 B2, Tables 1–2 | 6 finished engine oils + their 5 base oils | D5800 Noack; one mid-SAPS package at 10 and 12.5 wt% |
+| WO 2006/019821 A2, Tables 3–5 (scan) | 1 finished engine oil (check only) | Noack 9.0 of a GTL 0W-20; confirms the package-A identity |
+| US 8,658,018 B2, Tables I–III | 5 additive-free base-oil mixes (check only) | D5800 Noack of mixes and components |
+| CPChem Synfluid brochure; ICONIC 600R bulletin | component Noack | PAO 4 (13.6), PAO 8 (3.8), Group II 600R (2.2 wt%), all D5800 |
 | Al-Bayaty 2015, Table 1 | 45 points | conversion vs temperature at 5 heating rates, mineral engine oil |
 | Mobil Jet Oil (supplied) | 2 curves | untreated and +1% BHT, ~10 °C/min |
 
@@ -76,21 +79,24 @@ No composition-based ML model beats it.
 
 **Finished oils break that law** (every blend under-predicted, mean −7.16 wt%).
 Weighting each component's own Noack by its mass fraction leaves a positive
-excess in all 12 blends, and **the excess depends on the DI package**: per
-unit DI it is about 2 wt% for one package and 6.5–35 for another. The
+excess in all 18 fitted blends, and **the excess depends on the DI package**:
+per unit DI it is about 2 wt% for one package and 6.5–35 for another. The
 **mass-balance engine** (`src/blending.py`) fits a non-negative excess per
-package (plus a term for the OCP VI improver). It predicts held-out blends to
-MAE 0.42 wt% when their package is known (leave-one-blend-out), and 1.8 wt%
-(worst 3.7) when it is not (leave-one-package-out). No package was ever
-blended at a second treat rate, so other treat rates are extrapolation.
+package (plus a term for the OCP VI improver). With the package known it
+predicts held-out blends to MAE 0.42 wt% (12 blends measured by TGA) and
+1.07 wt% (6 measured by the D5800 Noack evaporator); with the package unknown,
+1.3 wt% (worst 3.5). Without any additive the component sum is already off
+by ~5 % of the Noack, which bounds what a linear mass balance can do. One
+package was blended at 10 and 12.5 wt%; proportional scaling fits it, but
+so would a constant excess, within that patent's scatter.
 
 **Whole-curve simulator.** Each oil's single Noack anchors one curve parameter;
-the curve shape comes from measured curves. Leave-one-out over all 27 oils:
-mass balance MAE 1.14 wt% (0.66 on the 12 blends), 90 % intervals cover 93 %
+the curve shape comes from measured curves. Leave-one-out over all 33 oils:
+mass balance MAE 1.16 wt% (0.75 on the 18 blends), 90 % intervals cover 97 %
 of held-out oils. The app's "Predict from datasheet" mode takes a blend
-composition (any measured base oil, PAO 4–100, Group II 600R, GTL 9.8, or a
-base oil given by KV100), the DI package (A, B, C or unknown) and the VI
-improver, and shows each component's contribution.
+composition (any measured base oil, PAO 4–100, Group II/III oils with a
+published Noack, GTL 9.8, or a base oil given by KV100), the DI package (A–D
+or unknown) and the VI improver, and shows each component's contribution.
 
 **Kinetics.** KAS 112 kJ/mol, FWO 116 kJ/mol, ±6 % over conversion. Via the
 Kissinger relation this predicts a peak shift of 24–25 °C per ln(heating
@@ -104,11 +110,11 @@ change Noack. Doses other than 1% depend on an assumed dose response.
 
 ## Next data worth having
 
-1. **TGA Noack of a DI package on its own, and of one blend at a second
-   treat rate of the same package.** Published patents never vary the treat
-   rate within a package, so only the lab can test the scaling. TGA Noack of
-   a high-naphthene Group III oil (US 7,282,134 Comparative Examples 20–21 have
-   none) is next.
+1. **TGA Noack of a DI package on its own, and of ONE base oil blended with
+   the same package at two or three treat rates.** The only published case
+   (US 9,222,049) changes the base oil along with the treat rate and is too
+   scattered to decide the scaling. TGA Noack of a high-naphthene Group III
+   oil (US 7,282,134 Comparative Examples 20–21 have none) is next.
 2. **BHT at 0.25, 0.5 and 2 %**, and a hydrocarbon oil with and without BHT,
    with the purge gas recorded.
 3. **Measured TGA Noack of PAO 4 and PAO 8** (only D5800 datasheet values

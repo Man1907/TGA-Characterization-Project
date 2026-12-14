@@ -34,8 +34,13 @@ PPD (a polymethacrylate, 0.2-0.3 wt%) is treated as non-volatile.
 
 Data and component Noack values
 -------------------------------
-* Blends: US 7,476,645 B2 Tables VII-IX (6, package A) and WO 2005/066314
-  A1 Table IV (6 with TGA Noack: package A + VII x2, B x1, C x3).
+* Blends: US 7,476,645 B2 Tables VII-IX (6, package A); WO 2005/066314
+  A1 Table IV (6 with TGA Noack: package A + VII x2, B x1, C x3);
+  WO 2006/019821 A2 Table 4-5 (1, package C, method not stated); US 9,222,049
+  B2 Table 2 (6, package D at 10 and 12.5 wt%, ASTM D5800 for blends and
+  their base oils alike).
+* Check only: US 8,658,018 B2 Table III, five base-oil mixtures without
+  additives (base_mix_check).
 * GTL base oils: their own measured TGA Noack (ASTM D6375) from the patents.
 * PAO 4 and PAO 8: Chevron Phillips Synfluid C10-based grades, manufacturer
   brochure "Synfluid PAO, Designed for extreme performance" (2015): PAO 4 cSt
@@ -43,8 +48,11 @@ Data and component Noack values
   the grades of the patent's era (the C12 "HVI" grades came later).
   Heavier PAOs (25-100) have no published Noack; the GTL power law puts them
   below 0.2 wt%.
-* Chevron 600R (Group II, WO Ex 11-12): Noack 2 wt% (CEC-L-40), Chevron
-  Neutral Oil 600R technical data sheet; KV100 about 11.9 cSt [verify].
+* Chevron 600R (Group II, WO Ex 11-12): KV100 11.83 cSt, VI 108, Noack
+  2.2 wt% (ASTM D5800-B), CHEVRON 600R technical bulletin of ICONIC Base Oil
+  (Brazil), revised 14/07/2023. (A Chevron sheet once hosted by a US
+  distributor gave 2 wt%, CEC-L-40; that link no longer resolves.)
+* US 9,222,049 and US 8,658,018 base oils: their patents' own D5800 Noack.
 * Chevron GTL Base Oil 9.8 (WO Ex 9-10): KV100 9.83, VI 163; no Noack
   reported, so the GTL power law is used (about 1.4 wt%) [estimate].
 """
@@ -66,12 +74,36 @@ PAOS = {
     "PAO-40":  dict(name="PAO 40 cSt (Durasyn 174)",       kv100=40.0, datasheet_noack=None),
     "PAO-100": dict(name="PAO 100 cSt (Mobil SHF-1003)",   kv100=100.0, datasheet_noack=None),
 }
-# Other named components without a patent TGA Noack.
+# Other named components without a patent TGA Noack. ASTM D5800 / CEC-L-40
+# (Noack evaporator) values are used as if they were TGA Noack (D6375 is
+# calibrated to reproduce them).
+_D5800_049 = "patent, ASTM D5800 (US 9,222,049 Table 1)"
+_D5800_018 = "patent, ASTM D5800 (US 8,658,018 Tables I-II)"
 OTHERS = {
-    "Chevron-600R": dict(name="Group II base oil 12 cSt (Chevron 600R)", kv100=11.9,
-                         noack=2.0, origin="datasheet (CEC-L-40)"),
+    "Chevron-600R": dict(name="Group II base oil 12 cSt (Chevron 600R)", kv100=11.83,
+                         noack=2.2, origin="datasheet, ASTM D5800-B"),
     "GTL-9.8":      dict(name="GTL base oil 9.8 cSt (Chevron GTL Base Oil 9.8)",
                          kv100=9.83, noack=None, origin="power law"),
+    "US9222049-BO1": dict(name="GTL base oil 3.9 cSt (Shell GTL 4, US9222049 base oil 1)",
+                          kv100=3.88, noack=14.0, origin=_D5800_049),
+    "US9222049-BO2": dict(name="GTL base oil 3.8 cSt (Shell GTL 4, US9222049 base oil 2)",
+                          kv100=3.75, noack=15.0, origin=_D5800_049),
+    "Yubase-3":     dict(name="Group II base oil 3.1 cSt (SK Yubase 3)", kv100=3.11,
+                         noack=40.1, origin=_D5800_049),
+    "Yubase-4":     dict(name="Group III base oil 4.3 cSt (SK Yubase 4)", kv100=4.34,
+                         noack=14.5, origin=_D5800_049),
+    "Yubase-4+":    dict(name="Group III base oil 4.1 cSt (SK Yubase 4+)", kv100=4.11,
+                         noack=13.4, origin=_D5800_049),
+    "FT-A-US8658018": dict(name="GTL base oil 2.8 cSt (US8658018 FT-A)", kv100=2.806,
+                           noack=34.32, origin=_D5800_018),
+    "FT-C-US8658018": dict(name="GTL base oil 3.1 cSt (US8658018 FT-C)", kv100=3.081,
+                           noack=27.23, origin=_D5800_018),
+    "EM-100SN":    dict(name="Group I base oil 4.0 cSt (ExxonMobil 100SN)", kv100=4.032,
+                        noack=26.3, origin=_D5800_018),
+    "EM-330SN":    dict(name="Group I base oil 8.3 cSt (ExxonMobil 330SN)", kv100=8.299,
+                        noack=7.63, origin=_D5800_018),
+    "EM-CORE150":  dict(name="Group I base oil 5.2 cSt (ExxonMobil CORE 150)", kv100=5.248,
+                        noack=17.84, origin=_D5800_018 + ", converted from D5800 A"),
 }
 
 FT_4A, FT_4B, FT_8B = "US7476645-FT-4A", "US7282134-Ex6", "US7282134-Ex15"
@@ -91,6 +123,16 @@ COMPOSITION = {          # wt% of the finished oil
     "WO066314-Ex10": [(GTL_63B, 26.61), ("GTL-9.8", 62.09)],
     "WO066314-Ex11": [(GTL_63A, 47.67), ("Chevron-600R", 31.78)],
     "WO066314-Ex12": [(GTL_63A, 31.78), ("Chevron-600R", 47.67)],
+    # WO 2006/019821 Table 4. FT-4.5 = US7282134 Example 7 (KV100 4.524, VI
+    # 149 and FIMS 89.4/10.4/0.2 identical); FT-9.8 = Chevron GTL Base Oil 9.8.
+    "WO019821-EO1":  [("US7282134-Ex7", 79.83), ("GTL-9.8", 8.87)],
+    # US 9,222,049 Table 2
+    "US9222049-Ex1": [("US9222049-BO1", 89.8)],
+    "US9222049-Ex2": [("US9222049-BO2", 87.3)],
+    "US9222049-C1":  [("Yubase-4", 87.3)],
+    "US9222049-C2":  [("Yubase-4+", 87.3)],
+    "US9222049-C3":  [("Yubase-3", 40.6), ("Yubase-4", 46.7)],
+    "US9222049-C4":  [("Yubase-3", 40.4), ("Yubase-4", 46.4)],
 }
 # The other reading of US7476645 Table VIII column 1, for sensitivity only.
 ALT_FT4A_PAO8 = [(FT_4A, 31.83), ("PAO-8", 57.52)]
@@ -269,14 +311,27 @@ class MassBalance:
 
 
 # --------------------------------------------------------------- evaluation
-def blend_rows():
-    """All blends with a measured Noack, with composition and package."""
+# Blends reported but kept out of every fit, with the reason. WO019821-EO1 is
+# the only blend measured BELOW its component sum (9.0 vs 10.1 wt%); its Noack
+# method is not stated and its package is only assumed to be C. Its base oil
+# (US7282134 Ex 7, 12.53 wt%) also sits 1.7 wt% above the GTL power law.
+CHECK_ONLY = {"WO019821-EO1": "Noack method not stated; package assumed; "
+                              "measured below its component sum"}
+
+
+def blend_rows(include_check_only=False):
+    """All blends with a measured Noack, with composition and package.
+    Rows in CHECK_ONLY are left out unless include_check_only."""
     us = D.blends().assign(di_package="A", vii_pct=0.0,
-                           source="US 7,476,645 B2, Tables VII-IX")
-    wo = D.blends_wo066314().assign(source="WO 2005/066314 A1, Table IV")
-    cols = ["sample_id", "name", "oil_class", "source", "kv100", "visc_index",
-            "noack_wt_pct", "di_pct", "di_package", "vii_pct", "ppd_pct"]
-    bl = pd.concat([us[cols], wo[cols]], ignore_index=True)
+                           source="US 7,476,645 B2, Tables VII-IX",
+                           noack_method="ASTM D6375 (TGA)")
+    wo = D.blends_wo066314().assign(source="WO 2005/066314 A1, Table IV",
+                                    noack_method="ASTM D6375 (TGA)")
+    cols = ["sample_id", "name", "oil_class", "source", "noack_method", "kv100",
+            "visc_index", "noack_wt_pct", "di_pct", "di_package", "vii_pct", "ppd_pct"]
+    bl = pd.concat([us[cols], wo[cols], D.blends_more()[cols]], ignore_index=True)
+    if not include_check_only:
+        bl = bl[~bl.sample_id.isin(CHECK_ONLY)].reset_index(drop=True)
     return bl.assign(components=bl.sample_id.map(lambda s: to_str(COMPOSITION[s])),
                      noack_measured=bl.noack_wt_pct)
 
@@ -297,6 +352,17 @@ def breakdown(power_law, pao_source="datasheet", rows=None):
                         components=" + ".join(
                             f"{w:g}% {k} ({component_noack(k, power_law, pao_source)[0]:.2f})"
                             for k, w in comps)))
+    return pd.DataFrame(out)
+
+
+def base_mix_check(power_law, pao_source="datasheet"):
+    """Component sum vs measured Noack for additive-free base-oil mixtures
+    (US 8,658,018 Table III): the error the mass balance has with no DI."""
+    out = []
+    for sid, comps, meas in D.BASE_MIXES:
+        S, _ = base_sum(comps, power_law, pao_source)
+        out.append(dict(sample_id=sid, components=to_str(comps), measured=meas,
+                        component_sum=S, error=S - meas, rel_error=(S - meas) / meas))
     return pd.DataFrame(out)
 
 

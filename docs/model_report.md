@@ -46,25 +46,30 @@ Principal findings, each traceable to a section of `report.txt`:
    value is pour point ($r = -0.543$ against $0.516$), and with five variables
    tested one such crossing is expected by chance.
 2. **Formulated engine oils sit off that law,** under-predicted by
-   7.16 wt% on average and in every case (§4). Twelve blends from two patents
-   (three different DI packages) were checked against a mass balance in which
-   each component evaporates at its own volatility. The components explain
-   29–92 % of each blend's Noack, and the excess is positive in all twelve (§4b).
-   **The excess depends on which DI package is used:** per unit DI it is
-   2.0–2.6 wt% for one package and 6.5–35 wt% for another, so a single
-   "DI excess" cannot be transferred between packages. Fitted package by
-   package, component sum plus a non-negative excess predicts held-out blends
-   with MAE 0.42 wt% (leave-one-blend-out, 11 blends whose package has other
-   blends). For a package never seen, the error rises to 1.8 wt% (worst
-   3.7). Inside the full bootstrap pipeline the mass balance reaches 0.66 wt%
-   on 12 blends, against 6.7 wt% for the viscosity law and 3.1 wt% for the
-   best machine-learning model (§8). Within each package the DI treat rate
-   never varies, so the scaling with treat rate is still assumed.
+   7.16 wt% on average and in every case (§4). Eighteen blends from three
+   patents, made with four different DI packages, were checked against a mass
+   balance in which each component evaporates at its own volatility. The
+   components explain 29–99 % of each blend's Noack, and the excess is
+   positive in all eighteen (§4b). **The excess depends on which DI package
+   is used:** per unit DI it is 2.0–2.6 wt% for one package and 6.5–35 wt%
+   for another, so a single "DI excess" cannot be transferred between
+   packages. Fitted package by package, component sum plus a non-negative
+   excess predicts held-out blends with MAE 0.42 wt% on the 12 blends
+   measured by TGA and 1.07 wt% on 6 blends measured by the Noack evaporator
+   (ASTM D5800). For a package never seen, the error is 1.3 wt% (worst
+   3.5). Even with no additives, the component sum is off by about 5 % of the
+   Noack (five base-oil mixtures, MAE 1.1 wt%), which sets a floor for any
+   linear mass balance. Inside the full bootstrap pipeline the mass balance
+   reaches 0.75 wt% on 18 blends, against 8.5 wt% for the viscosity law and
+   3.1 wt% for the best machine-learning model (§8). Only one package was
+   blended at two treat rates (10 and 12.5 wt%); proportional scaling fits
+   it slightly better than a constant excess, but by less than that patent's
+   scatter.
 3. **A logistic curve model with one anchored parameter per oil** reproduces
    every measured Noack exactly (max error $10^{-7}$ wt%, §8), fits the real
    multi-point curves with $R^2 = 0.996$–$0.9995$, and carries calibrated
-   uncertainty: 90 % prediction intervals cover 92.6 % of held-out oils with
-   the mass-balance engine and 91.7 % with the power law (§8).
+   uncertainty: 90 % prediction intervals cover 97 % of held-out oils with
+   the mass-balance engine and 93 % with the power law (§8).
 4. **The heating-rate dependence of the curve is predicted by the kinetics.**
    Isoconversional analysis of the mineral oil gives
    $E_a = 112$ kJ mol⁻¹ (KAS) and 116 kJ mol⁻¹ (FWO), constant within ±6 %
@@ -119,10 +124,19 @@ describe the *class* a reader would buy, not a specific brand.
 | 10W-30 all-GTL engine oil: GTL 6.3 + GTL 9.8 (DI package C) | Fully synthetic PCMO | Ex. 10 | — | — | 2.0 |
 | 10W-50 engine oil: GTL 6.3 + Group II 600R + OCP VI improver | Part-synthetic PCMO | Ex. 11 | 17.05 | 157 | 6.24 |
 | 15W-50 engine oil: GTL 6.3 + Group II 600R + OCP VI improver | Part-synthetic PCMO | Ex. 12 | 19.07 | 149 | 6.31 |
+| 0W-XX GTL engine oil: GTL 4, 10 % mid-SAPS DI (package D) | Fully synthetic PCMO | US 9,222,049, Table 2, Ex. 1 | 5.15 | — | 13.4² |
+| 0W-XX GTL engine oil: GTL 4, 12.5 % mid-SAPS DI | Fully synthetic PCMO | Ex. 2 | 5.40 | — | 14.5² |
+| Group III engine oil: Yubase 4 | Mineral PCMO | Comp. Ex. 1 | 6.31 | — | 13.3² |
+| 0W-20 Group III engine oil: Yubase 4+ | Mineral PCMO | Comp. Ex. 2 | 5.89 | — | 14.0² |
+| Group II/III engine oil: Yubase 3 + Yubase 4 | Mineral PCMO | Comp. Ex. 3 | 5.47 | — | 23.4² |
+| Group II/III engine oil: Yubase 3 + Yubase 4 + 0.5 % VM | Mineral PCMO | Comp. Ex. 4 | 5.55 | — | 25.6² |
+| 0W-20 all-GTL engine oil: GTL 4.5 + GTL 9.8 (package C) — check only | Fully synthetic PCMO | WO 2006/019821, Tables 4–5 | 6.67 | — | 9.0³ |
 | Mobil Jet Oil (aviation turbine oil), ± 1 % BHT | Synthetic ester gas-turbine oil, MIL-PRF-23699 class | supplied data (`data/jet_oil.xlsx`) | not recorded¹ | — | — |
 | Mineral gasoline-engine oil (Jumbo Oils) | Fresh mineral automotive engine oil | Al-Bayaty 2015 | not reported | — | — |
 
-PCMO = passenger-car motor oil. ¹ The workbook does not name the grade. If it
+PCMO = passenger-car motor oil. ² ASTM D5800 (Noack evaporator), as are the
+Noack values of their base oils in the same patent; all other patent values
+are TGA Noack (ASTM D6375). ³ Method not stated. ¹ The workbook does not name the grade. If it
 is Mobil Jet Oil II, the manufacturer's datasheet gives KV100 5.1 mm² s⁻¹,
 27.6 mm² s⁻¹ at 40 °C, and approval to MIL-PRF-23699 STD.
 
@@ -146,8 +160,35 @@ no table. WO Table III's Example 4 is NGQ9941, US 7,282,134 Example 10
 (Noack 2.8 wt%), and that value is used **[ID mismatch in the source]**. Two
 non-patent oils complete the compositions: Chevron GTL Base Oil 9.8 (KV100
 9.83, VI 163; no Noack published, power-law estimate 1.39 wt%) and Chevron
-600R (Group II, Noack 2 wt% by CEC-L-40 on the Chevron data sheet). Example 7
-reports no Noack and is not used.
+600R (Group II; KV100 11.83 cSt, VI 108, Noack 2.2 wt% by ASTM D5800-B, from
+the CHEVRON 600R technical bulletin of ICONIC Base Oil, Brazil, revised
+July 2023). Example 7 reports no Noack and is not used.
+
+**WO 2006/019821** (also a scan) uses the same oils. Its FT-4.4, FT-4.5,
+FT-8.0 and FT-9.8 match US 7,282,134 Examples 6, 7 and 15 and GTL Base Oil
+9.8 on KV100, VI and FIMS composition. Its Comparative Engine Oil 2 is,
+component for component, the US 7,476,645 all-GTL 0W-20, so its "GF-3
+Additive #2" is package A. Engine Oil 1 (FT-4.5 79.83 + FT-9.8 8.87 +
+"GF-3 Additive #1" 11.30 wt%, Noack 9.0) is the only Noack reported. It is
+the only blend measured *below* its component sum (9.0 vs 10.1 wt%), and it
+is kept out of the fit. That decision was taken after seeing this result,
+so it is reported with its prediction (§5.6) rather than dropped. The
+reasons it is weaker than the other rows: the Noack method is not given,
+the package is only assumed to be C (same 11.3 wt% treat rate), and its base
+oil (US 7,282,134 Ex. 7, 12.53 wt%) sits 1.7 wt% above the GTL power law.
+Included, it pulls package C's fitted excess to zero and raises the
+within-package MAE from 0.65 to 0.70 wt%.
+
+**US 9,222,049** (Shell) blends one mid-SAPS package (**D**) at 10 and
+12.5 wt% into two GTL 4 oils and three SK Yubase Group II/III oils, and gives
+the D5800 Noack of every base oil. Comparative Example 4's 0.5 wt%
+styrene-isoprene viscosity-modifier concentrate is ignored: it is a different
+product from the OCP concentrate of §2.4, and at that level the OCP term
+would add about 0.2 wt%.
+
+**US 8,658,018** gives five base-oil mixtures with no additives (two GTL
+light oils and three ExxonMobil Group I oils, D5800). They test only the
+component sum (§5.6) and carry no information for the excess fit.
 
 ### 2.2 GTL (Fischer–Tropsch) base oils
 
@@ -218,7 +259,8 @@ at 10.35 wt% (taken here to be the US 7,476,645 package, called **A**; same
 treat rate and PPD), #2 at 13.4 wt% (**B**) and #3 at 11.3 wt% (**C**). The
 10W-50 and 15W-50 also carry 10 wt% of an olefin-copolymer (OCP)
 viscosity-index improver (VII), which is sold as a polymer in a light diluent
-oil.
+oil. US 9,222,049 adds package **D**, a mid-SAPS package used at 10 and
+12.5 wt%: the only package in the data blended at two treat rates.
 
 These are "dumbbell" blends: a light base oil (3.9–4.4 cSt) is thickened with
 a very heavy PAO (40–100 cSt). Bulk KV100 is a viscosity average, but
@@ -437,11 +479,15 @@ would undercover; the OOB residual makes it a prediction interval. Because
 $W(250)$ is monotone in $T_{\mathrm{main}}$, the interval maps directly to a
 Noack interval and a curve band.
 
-**Validation** is leave-one-out: each of the 27 oils is held out, the full
-bootstrap ensemble is rebuilt on the other 26, and the held-out Noack is
-predicted (§8). Three WO blends have no printed KV100 or VI. The regression
-engines and the power law cannot predict them, so those engines are scored
-on 24 oils.
+The bootstrap is stratified: base oils and blends are each resampled to
+their own count, so adding blends does not thin out the base oils that the
+power law is fitted on.
+
+**Validation** is leave-one-out: each of the 33 oils is held out, the full
+bootstrap ensemble is rebuilt on the other 32, and the held-out Noack is
+predicted (§8). Some blends lack a printed KV100 (3) or VI (9). The power
+law needs KV100 and is scored on 30 oils; SVR and random forest need both
+and are scored on 24.
 
 ### 4.6 Heating rate: kinetics and the curve shift
 
@@ -537,9 +583,12 @@ GTL components use their own measured TGA Noack (FT-4A 14.60, FT-4B 10.89,
 GTL 6.3 #10 2.80, #11 3.19, FT-8B 2.72 wt%). PAO 4 and PAO 8 use the
 manufacturer's values (13.6 and 3.8 wt%, §2.3); the heavier PAOs, which have
 none, use the power law at nominal KV100 (PAO-25 0.12, PAO-40 0.03, PAO-100
-0.003 wt%). The power law also gives GTL 9.8 (1.39 wt%), and Chevron 600R
-uses its data sheet (2 wt%, CEC-L-40). DI package, VII and PPD are given zero,
-so $\Delta N$ is their contribution plus any non-ideality.
+0.003 wt%). The power law also gives GTL 9.8 (1.39 wt%); Chevron 600R uses
+its data sheet (2.2 wt%, D5800-B); the US 9,222,049 and US 8,658,018 base
+oils use their own patent's D5800 values. D5800 and TGA Noack are treated
+as the same quantity (D6375 is calibrated to reproduce D5800). DI package,
+VII and PPD are given zero, so $\Delta N$ is their contribution plus any
+non-ideality.
 
 **Excess model.** Let $x_{\mathrm{DI}}$ and $x_{\mathrm{VII}}$ be the
 DI-package and VII mass fractions, $p$ the DI package, and
@@ -561,17 +610,18 @@ mix is never shifted, and neither can make a blend less volatile than its
 components. Without the constraint a two-parameter fit to five resampled
 blends can swing negative at the ends of the range.
 
-Fitted on all twelve blends (interaction, the default):
+Fitted on all eighteen blends (interaction, the default):
 
 | Term | Fitted value | Blends |
 |---|---|---|
 | Package A | $x_{\mathrm{DI}}(2.1 + 2.47\,S_{\mathrm{base}})$ | 8 |
 | Package B | $x_{\mathrm{DI}} \times 12.0$ | 1 |
 | Package C | $x_{\mathrm{DI}} \times 2.3$ | 3 |
-| OCP VII | $x_{\mathrm{VII}} \times 35.3$ | 2 |
-| Unknown package | $x_{\mathrm{DI}} \times 11.0$ (mean of A, B, C) | — |
+| Package D | $x_{\mathrm{DI}}(10.5 + 0.05\,S_{\mathrm{base}})$ | 6 |
+| OCP VII | $x_{\mathrm{VII}} \times 34.3$ | 2 |
+| Unknown package | $x_{\mathrm{DI}} \times 11.1$ (mean of A–D) | — |
 
-$n_{\mathrm{VII}} = 35$ wt% means the VII concentrate behaves as if a third
+$n_{\mathrm{VII}} = 34$ wt% means the VII concentrate behaves as if a third
 of it evaporated by 250 °C, consistent with a polymer delivered in light
 diluent oil **[hypothesis; the two blends cannot separate it from package A's
 term]**. For a package with no training blends, the mean of the fitted
@@ -621,33 +671,37 @@ is the volatile part of the formulation.
 
 ### 5.3 Prediction of held-out oils (§8)
 
-Leave-one-out over 27 anchored oils, Noack scale, 90 % intervals. Three WO
-blends have no KV100/VI, so the KV-based engines see 9 blends; the mass
-balance is shown on both sets:
+Leave-one-out over 33 anchored oils, Noack scale, 90 % intervals. Engines
+that need KV100 or VI are scored only where the patent prints them:
 
 | Model | Oils | MAE (wt%) | RMSE | $R^2$ | 90 % coverage |
 |---|---|---|---|---|---|
-| Mass balance (= power law on base oils) | 15 base | **1.53** | 1.77 | 0.981 | 0.93 |
-| SVR | 15 base | 3.54 | 7.45 | 0.662 | 0.93 |
-| Random forest | 15 base | 4.41 | 9.14 | 0.491 | 0.87 |
-| **Mass balance, interaction excess** | **12 blends** | **0.66** | 0.91 | 0.949 | 0.92 |
-| Mass balance, additive excess | 12 blends | 0.71 | 0.97 | 0.941 | 1.00 |
-| Mass balance, interaction excess | 9 blends with KV100 | 0.85 | — | — | 0.89 |
-| Power law | 9 blends with KV100 | 6.73 | 7.19 | −3.53 | 0.89 |
-| SVR | 9 blends with KV100 | 3.11 | 3.54 | −0.10 | 0.89 |
-| Random forest | 9 blends with KV100 | 3.14 | 4.00 | −0.41 | 1.00 |
-| **Mass balance, interaction** | **all 27** | **1.14** | 1.45 | 0.979 | 0.93 |
-| Power law | all 24 | 3.48 | 4.62 | 0.802 | 0.92 |
+| Mass balance (= power law on base oils) | 15 base | **1.65** | 1.96 | 0.977 | 1.00 |
+| SVR | 15 base | 4.13 | 8.22 | 0.589 | 0.93 |
+| Random forest | 15 base | 4.61 | 9.70 | 0.427 | 0.87 |
+| **Mass balance, interaction excess** | **18 blends** | **0.75** | 0.97 | 0.977 | 0.94 |
+| Mass balance, additive excess | 18 blends | 0.77 | 0.98 | 0.977 | 1.00 |
+| Mass balance, interaction | 12 TGA blends | 0.65 | — | — | 0.92 |
+| Mass balance, interaction | 6 D5800 blends | 0.95 | — | — | 1.00 |
+| Mass balance, interaction | 9 blends with KV100 and VI | 0.82 | — | — | 0.89 |
+| Power law | 15 blends with KV100 | 8.49 | 9.51 | −1.66 | 0.87 |
+| SVR | 9 blends with KV100 and VI | 3.19 | 3.54 | −0.10 | 0.89 |
+| Random forest | 9 blends with KV100 and VI | 3.12 | 3.95 | −0.37 | 1.00 |
+| **Mass balance, interaction** | **all 33** | **1.16** | 1.50 | 0.977 | 0.97 |
+| Power law | all 30 | 5.07 | 6.87 | 0.526 | 0.93 |
+
+The base-oil rows differ from §5.1 (1.51 wt%) only through bootstrap
+averaging; the point model is the same power law.
 
 On base oils the mass balance has no composition to use and *is* the power
 law. On blends it is the only model with $R^2 > 0$; the regression engines,
 which see only bulk KV100, VI and DI wt%, cannot represent a blend whose
 viscosity comes from a heavy PAO or a VI improver and whose volatility comes
 from a light base oil (§6.2). Example: the 10W-30 (GTL 8 + PAO 100), measured
-3.65 wt%, held out: mass balance 2.99 wt% (90 % PI 2.27–5.81), power law
-0.79 wt%, SVR 10.3 wt%, random forest 7.2 wt%.
+3.65 wt%, held out: mass balance 2.86 wt% (90 % PI 2.29–5.32), power law
+0.78 wt%, SVR 9.9 wt%, random forest 7.0 wt%.
 
-Coverage on 9–12 blends is a coarse check: each miss moves it by 0.08–0.11.
+Coverage on 9–18 blends is a coarse check: each miss moves it by 0.06–0.11.
 
 ### 5.4 Kinetics and the heating-rate shift (§6, §8)
 
@@ -727,50 +781,94 @@ $\Delta N / x_{\mathrm{DI}}$; it is not defined for the two VII blends.
 | WO 5W-20: GTL 6.3 | C | 11.3 | 3.10 | 2.83 | 0.27 | 2.4 | 91 % |
 | WO 5W-30: GTL 6.3 + GTL 9.8 | C | 11.3 | 2.90 | 2.67 | 0.23 | 2.0 | 92 % |
 | WO 10W-30: GTL 6.3 + GTL 9.8 | C | 11.3 | 2.00 | 1.71 | 0.29 | 2.6 | 86 % |
-| WO 10W-50: GTL 6.3 + 600R + 10 % VII | A | 10.35 | 6.24 | 1.97 | 4.27 | — | 32 % |
-| WO 15W-50: GTL 6.3 + 600R + 10 % VII | A | 10.35 | 6.31 | 1.84 | 4.47 | — | 29 % |
+| WO 10W-50: GTL 6.3 + 600R + 10 % VII | A | 10.35 | 6.24 | 2.03 | 4.21 | — | 33 % |
+| WO 15W-50: GTL 6.3 + 600R + 10 % VII | A | 10.35 | 6.31 | 1.94 | 4.37 | — | 31 % |
+| US9222049 Ex. 1: GTL 4 | D | 10.0 | 13.40² | 12.57 | 0.83 | 8.3 | 94 % |
+| US9222049 Ex. 2: GTL 4 | D | 12.5 | 14.50² | 13.10 | 1.40 | 11.2 | 90 % |
+| Comp. 1: Yubase 4 | D | 12.5 | 13.30² | 12.66 | 0.64 | 5.1 | 95 % |
+| Comp. 2: Yubase 4+ | D | 12.5 | 14.00² | 11.70 | 2.30 | 18.4 | 84 % |
+| Comp. 3: Yubase 3 + 4 | D | 12.5 | 23.40² | 23.05 | 0.35 | 2.8 | 99 % |
+| Comp. 4: Yubase 3 + 4 + 0.5 % VM | D | 12.5 | 25.60² | 22.93 | 2.67 | 21.4 | 90 % |
+| *Check only:* WO 2006/019821 EO 1: GTL 4.5 + GTL 9.8 | C? | 11.3 | 9.00³ | 10.13 | −1.13 | — | 113 % |
 
-The excess is positive for every blend. Within package A it tracks the
+² ASTM D5800 for blend and components. ³ Method not stated.
+
+The excess is positive for every fitted blend. Within package A it tracks the
 volatility of the base-oil portion: largest for the two GTL 4 blends
 (3.6 wt%, $S_{\mathrm{base}} \approx 11.5$–12 wt%), smallest for the PAO and
 GTL 8 blends. **Between packages it differs by an order of magnitude.**
 Package B on the GTL 4.4 base oil adds 12 wt% per unit DI; package A on
 similar GTL 4 blends adds 20–35. Package C adds 2.0–2.6 on GTL 6.3 blends,
 where package A's fitted form would expect about 10. The 10 % VII adds about
-2.6–2.8 wt% beyond package A's own excess.
+2.6–2.8 wt% beyond package A's own excess. Package D's excess scatters
+widely (2.8–21 per unit DI) on base oils whose Noack is printed to the whole
+number ("14", "15"), so part of that scatter is rounding.
+
+**How exact is the component sum alone?** US 8,658,018's five base-oil
+mixtures contain no additives, so the model predicts them by the component
+sum with no excess:
+
+| Mixture (D5800) | Measured | $\sum x_c N_c$ | Error |
+|---|---|---|---|
+| 50 % GTL 2.8 + 50 % Group I 330SN | 22.02 | 20.98 | −1.04 |
+| 50 % GTL 3.1 + 50 % 330SN | 16.66 | 17.43 | +0.77 |
+| 70 % GTL 2.8 + 30 % 330SN | 28.31 | 26.31 | −2.00 |
+| 70 % GTL 3.1 + 30 % 330SN | 21.08 | 21.35 | +0.27 |
+| 67 % Group I 100SN + 33 % CORE 150 | 25.00 | 23.51 | −1.49 |
+
+MAE 1.11 wt%, mean −0.70, about 5 % of the Noack. Linear mixing of Noack is
+therefore good to about 5 % even without additives. The small package-C
+excess (about 9 % of a 3 wt% Noack) is only just above that floor.
 
 Two held-out tests (component Noack values are data, not targets):
 
 - *within package*: leave-one-blend-out, each blend predicted from the
-  other eleven, with its package still represented (11 blends; package B
+  other seventeen, with its package still represented (17 blends; package B
   has only one blend and cannot be tested this way);
 - *unknown package*: every blend of one package is held out at once and
   predicted as an unknown package, from the mean excess of the others.
 
 | Excess model | PAO Noack from | MAE within | RMSE within | Worst within | MAE unknown pkg | Worst unknown pkg |
 |---|---|---|---|---|---|---|
-| **interaction** | datasheet | **0.42** | 0.65 | 1.72 | 1.78 | 3.73 |
-| interaction | power law | 0.51 | 0.81 | 2.24 | 1.81 | 3.73 |
-| additive | datasheet | 0.63 | 0.94 | 1.95 | 1.82 | 3.73 |
-| additive | power law | 0.68 | 1.04 | 2.37 | 1.84 | 3.73 |
+| **interaction** | datasheet | **0.65** | 0.93 | 2.24 | 1.34 | 3.49 |
+| interaction | power law | 0.70 | 1.01 | 2.24 | 1.36 | 3.49 |
+| additive | datasheet | 0.71 | 0.97 | 1.95 | 1.37 | 3.49 |
+| additive | power law | 0.74 | 1.03 | 2.37 | 1.38 | 3.49 |
+
+By the blend's Noack method (default model, tested within each subset):
+the 12 TGA blends give MAE **0.42** wt% (worst 1.72); the 6 D5800 blends give
+1.07 wt% (worst 2.24), about the size of the component-sum error above.
 
 Per blend (interaction, datasheet), within package, predicted − measured:
-the six US blends −0.61, −0.86, +1.72 (all-PAO), −0.61, −0.13, +0.16; the
-package C blends −0.01, +0.05, −0.04; the VII blends ±0.24 wt%. Treated as an
-unknown package, package C blends come out 1.4–1.5 wt% too high and the VII
-blends 3.5–3.7 too low (their VII term is lost with package A).
+the six US 7,476,645 blends −0.61, −0.86, +1.72 (all-PAO), −0.61, −0.13,
++0.16; package C −0.01, +0.05, −0.04; the VII blends ±0.20; package D +0.35,
+0.00, +0.95, −1.33, +2.24, −1.52 wt%. Treated as an unknown package, package
+C blends come out 1.3–1.4 wt% too high and the VII blends 3.3–3.5 too low
+(their VII term is lost with package A).
 
-The all-PAO blend is still the largest within-package miss. Its measured
-excess (0.68 wt%) is the smallest of package A, and its composition is the
-uncertain one (§2.1). Read as Table VIII prints it, the within MAE becomes
-0.49 wt%, so the reading matters less than the blend itself. Datasheet PAO
-values are now the default: they are manufacturer figures, and they lower
-the MAE from 0.51 to 0.42 wt%.
+**Treat rate.** Package D is the only one blended at two levels. Predicting
+Ex. 1 (10 wt%) from the five blends at 12.5 wt% (additive form): with the
+excess proportional to $x_{\mathrm{DI}}$, 13.75 wt%; with the excess held at
+its 12.5 % value, 14.05 wt%; measured 13.40 wt%. Proportional scaling is
+closer, but the two differ by only 0.3 wt%, a third of this patent's
+blend-to-blend scatter. The test does not discriminate, and the two blends
+also differ in base oil.
+
+**Check-only blend.** WO 2006/019821 Engine Oil 1: component sum 10.13,
+predicted with package C 10.39, measured 9.00 wt% (§2.1).
+
+The all-PAO blend is still the largest within-package miss among the TGA
+blends. Its measured excess (0.68 wt%) is the smallest of package A, and its
+composition is the uncertain one (§2.1). Read as Table VIII prints it, the
+within MAE becomes 0.69 instead of 0.65 wt%. Datasheet PAO values are the
+default: they are manufacturer figures, and they lower the MAE from 0.70 to
+0.65 wt%.
 
 What these tests support: inside a known package, at the treat rate it was
-measured at, the blend Noack is predicted to about 0.4–0.5 wt%. For an
-unknown package the honest error is about 2 wt%, worst case near 4.
-Treat-rate scaling is untested in every package.
+measured at, a TGA Noack is predicted to about 0.4 wt% and a D5800 Noack to
+about 1 wt%. For an unknown package the error is about 1.3 wt%, worst case
+3.5. Linear treat-rate scaling is consistent with the one test available,
+which cannot distinguish it from a constant excess.
 
 ---
 
@@ -902,13 +1000,14 @@ is most likely its additive system and any lighter ester components
    population estimate.
 2. **Noack as a ramp reading** (§3). Fitted $T_{\mathrm{main}}$ of patent oils
    is "the ramp location that reproduces D6375 Noack", not a measured peak.
-3. **Blends rest on twelve oils, three DI packages, each at one treat rate.**
-   Within a known package the mass balance predicts them to 0.42 wt%
-   (§5.6), but the packages are undisclosed, and package B has a single
-   blend. Package A in the WO blends is assumed to be the US 7,476,645
-   package. Scaling with DI treat rate is assumed. For an unknown package the
-   error is about 1.8 wt% (worst 3.7). The VII term rests on two blends with
-   the same VII level, and an ester co-base is outside what was trained.
+3. **Blends rest on eighteen oils and four DI packages; only one package
+   at two treat rates.** Within a known package the mass balance predicts
+   TGA Noack to 0.42 wt% and D5800 Noack to 1.07 wt% (§5.6). The packages are
+   undisclosed, package B has a single blend, and package A in the WO blends
+   is assumed to be the US 7,476,645 package. The one treat-rate test cannot
+   tell proportional from constant scaling. For an unknown package the error
+   is about 1.3 wt% (worst 3.5). The VII term rests on two blends with the
+   same VII level, and an ester co-base is outside what was trained.
 4. **One BHT dose, one oil, one run each.** The dose response beyond 1 wt% is
    assumed; transfer from an ester to a hydrocarbon oil is untested; run-to-run
    repeatability of oil TGA ($T_{\max}$ within ±2 °C, Rostek & Babiak 2017) is
@@ -920,17 +1019,21 @@ is most likely its additive system and any lighter ester components
 7. **Patent data quality.** The all-PAO 0W-20 appears twice with different
    stated compositions (§2.1); one patent family republishes the same examples
    under different numbers, and rows were de-duplicated on measured values.
-   WO 2005/066314 is a scan read by eye, and one of its sample IDs (NGQ9998)
-   matches no table (§2.1).
-8. **Component volatility not measured by TGA.** PAO 4 and PAO 8 use
-   manufacturer values measured by ASTM D5800 (the Noack evaporator), not
-   D6375; Chevron 600R uses CEC-L-40; GTL 9.8 and the heavy PAOs use the GTL
-   power law. Switching the PAOs to the power law moves the within-package
-   MAE from 0.42 to 0.51 wt%.
+   WO 2005/066314 and WO 2006/019821 are scans read by eye; one WO sample ID
+   (NGQ9998) matches no table, and one WO blend is kept out of the fit as a
+   check (§2.1).
+8. **Two Noack methods.** Six blends and the components of eleven use ASTM
+   D5800 (the Noack evaporator), not D6375: PAO 4 and 8, Chevron 600R, and
+   every US 9,222,049 and US 8,658,018 oil. They are treated as the same
+   quantity. GTL 9.8 and the heavy PAOs use the GTL power law. Switching the
+   PAOs to the power law moves the within-package MAE from 0.65 to 0.70 wt%.
+9. **Linear mixing.** Without additives the component sum is off by about
+   5 % of the Noack (§5.6), so smaller excesses are not resolvable.
 
 Data that would remove the largest uncertainties, in order of value:
-(i) TGA Noack of a DI package alone, and of one blend at a second treat rate
-of the same package; TGA Noack of a high-naphthene Group III oil;
+(i) TGA Noack of a DI package alone, and of one base oil blended with the
+same package at two or three treat rates (so the treat rate is the only
+change); TGA Noack of a high-naphthene Group III oil;
 (ii) BHT at 0.25, 0.5 and 2 wt% in the same oil, and one hydrocarbon oil with
 and without BHT, all in a recorded atmosphere; (iii) full multi-rate curves for
 a GTL base oil to replace the shape prior.
@@ -991,9 +1094,19 @@ Used directly (data or statements traced in the code):
    lubricants* (title as filed **[verify]**), WO 2005/066314 A1. Table IV,
    Examples 6 and 8–12 (pages 48–50 of the scan); text page 48 for GTL Base
    Oil 9.8 and the Group II oils.
-9. Chevron, *Chevron Neutral Oil 600R* technical data sheet (Noack 2 wt%,
-   CEC-L-40-A-93; Group II). KV100 about 11.9 cSt **[verify]**; KV100 is not
-   used by the mass balance.
+9. ICONIC Base Oil (Rio de Janeiro), *CHEVRON 600R — Óleo Básico Grupo II*,
+   technical bulletin, prepared 04/04/2023, revised 14/07/2023: KV100 11.83
+   mm² s⁻¹, VI 108, Noack 2.2 wt% (ASTM D5800-B), typical production values.
+   An earlier Chevron data sheet hosted by a US distributor (2 wt%,
+   CEC-L-40) no longer resolves.
+10. Chevron U.S.A. Inc., WO 2006/019821 A2 (multigrade engine oil from
+    Fischer–Tropsch distillate base oil), Tables 3–5 (pages 29–30 of the
+    scan).
+11. Shell, US 9,222,049 B2 (lubricating composition), Tables 1–2: base-oil
+    and blend Noack by ASTM D5800, one mid-SAPS package at 10 and 12.5 wt%.
+12. Chevron U.S.A. Inc., US 8,658,018 B2 (lubricant base oil blend having
+    low wt% Noack volatility), Tables I–III: additive-free base-oil
+    mixtures, ASTM D5800.
 
 To be added for statements marked **[verify]**: a source for Pt/SAPO-11
 hydroisomerisation chemistry; PAO manufacture; DI package composition;

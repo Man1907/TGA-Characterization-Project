@@ -161,13 +161,13 @@ with st.sidebar:
     predictive = mode.startswith(("Predict", "Leave"))
     if predictive:
         engine = st.selectbox("Model", CP.ENGINES, index=0,
-                              help="Leave-one-out over 27 oils (15 base oils, 12 "
-                                   "blends), Noack MAE: mass balance 1.14 (0.66 on "
-                                   "blends). The power law, SVR and RF need KV100, which "
-                                   "3 blends lack; on the other 24: power law 3.48, SVR "
-                                   "3.38, RF 3.93 wt%. On base oils the mass balance IS "
-                                   "the power law (analysis/results/report.txt "
-                                   "sections 4b and 8).")
+                              help="Leave-one-out over 33 oils (15 base oils, 18 "
+                                   "blends), Noack MAE: mass balance 1.16 (0.75 on "
+                                   "blends). The power law needs KV100 (30 oils: 5.07); "
+                                   "SVR and RF need KV100 and VI (24 oils: 3.78 and "
+                                   "4.05 wt%). On base oils the mass balance IS the "
+                                   "power law (analysis/results/report.txt sections 4b "
+                                   "and 8).")
         level = st.slider("Prediction interval (%)", 50, 95, 90, 5)
         excess_model, pao_source = B.EXCESS_MODELS[0], B.PAO_SOURCES[0]
         if engine == CP.MASS_BALANCE:
@@ -178,7 +178,8 @@ with st.sidebar:
                          "(4+ blends) gets x_DI × (n0 + n1 × base-oil Noack), so its "
                          "excess grows with base-oil volatility; packages with fewer "
                          "blends get a constant. additive: a constant for every package. "
-                         "Leave-one-blend-out MAE 0.42 vs 0.63 wt%.")
+                         "Leave-one-blend-out MAE 0.65 vs 0.71 wt% (0.42 vs 0.62 on the "
+                         "12 blends measured by TGA).")
                 pao_source = st.radio(
                     "PAO Noack from", B.PAO_SOURCES, horizontal=True,
                     format_func={"power_law": "power law at grade KV100",
@@ -202,9 +203,9 @@ with st.sidebar:
                 format_func=lambda p: (f"{p}: {D.DI_PACKAGES[p]}" if p in D.DI_PACKAGES
                                        else "Unknown / other package"),
                 help="The extra loss from the DI package differs about tenfold between "
-                     "the three packages in the training data. For an unknown package "
-                     "the mean of the three is used: leave-one-package-out MAE 1.8 wt%, "
-                     "worst 3.7.")
+                     "the four packages in the training data. For an unknown package "
+                     "the mean of the four is used: leave-one-package-out MAE 1.3 wt%, "
+                     "worst 3.5.")
             vii = st.number_input("OCP viscosity-index improver (wt%)", 0.0, 20.0, 0.0,
                                   0.5, help="Only two training blends carry one (10 wt%).")
             st.markdown("**Composition** (wt% of the finished oil)")
@@ -233,10 +234,12 @@ with st.sidebar:
                 st.warning(f"Composition sums to {total:.2f} wt%, not 100.")
             if not parts:
                 st.warning("No components: falling back to the KV100 power law.")
-            trained_di = {"A": 10.35, "B": 13.40, "C": 11.30}
-            if di > 0 and pkg in trained_di and abs(di - trained_di[pkg]) > 0.01:
-                st.info(f"Package {pkg} was only blended at {trained_di[pkg]} wt%; the "
-                        "excess is scaled linearly to this DI level, which is untested.")
+            levels = sorted(set(tt.loc[tt.di_package == pkg, "di_pct"].round(2)))
+            if di > 0 and levels and min(abs(di - l) for l in levels) > 0.01:
+                st.info(f"Package {pkg} was blended at {', '.join(f'{l:g}' for l in levels)}"
+                        " wt% only; the excess is scaled linearly to this DI level. Only "
+                        "package D has two levels, and that test cannot tell linear "
+                        "from constant (report section 4b).")
             comps = B.to_str(parts)
         feats = dict(kv100=kv_base, visc_index=vi, di_pct=di, components=comps,
                      di_package=pkg, vii_pct=vii)
@@ -268,9 +271,12 @@ with st.sidebar:
             st.warning("The power law is fitted on base oils and under-predicts "
                        "every DI blend (~7 wt% low in leave-one-out). Use the mass "
                        "balance for blends.")
+        need = ["kv100"] if engine.startswith("Power") else ["kv100", "visc_index"]
         if engine != CP.MASS_BALANCE and not np.isfinite(
-                np.asarray([feats["kv100"], feats["visc_index"]], float)).all():
-            main_msg.error("The patent prints no KV100/VI for this blend, so this model "
+                np.asarray([feats[c] for c in need], float)).all():
+            label = " or ".join({"kv100": "KV100", "visc_index": "VI"}[c] for c in need
+                                if not np.isfinite(float(feats[c])))
+            main_msg.error(f"The patent prints no {label} for this blend, so this model "
                            "cannot predict it. Choose the mass balance (Model, in the "
                            "sidebar), which needs only the composition.")
             st.stop()
@@ -518,7 +524,8 @@ with st.expander("Training data and assumptions"):
         f"- Heating-rate shift {BETA_COEF:.1f} °C per ln β; KV100 exponent "
         f"{PL_EXP:.2f} (base oils).")
     st.dataframe(tt[["name", "oil_class", "kv100", "visc_index", "di_pct", "di_package",
-                     "vii_pct", "noack_measured", "T_main", "components", "source"]].round(3),
+                     "vii_pct", "noack_measured", "noack_method", "T_main", "components",
+                     "source"]].round(3),
                  hide_index=True)
     st.markdown("**Mass-balance component library**")
     st.dataframe(LIB.round(3), hide_index=True)

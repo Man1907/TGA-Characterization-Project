@@ -196,6 +196,7 @@ def training_table(w_main=None):
                  source=_ref_base(r.sample_id), kind="base_oil",
                  kv100=r.kv100, visc_index=r.visc_index, di_pct=0.0,
                  di_package="", vii_pct=0.0, components="",
+                 noack_method="ASTM D6375 (TGA)",
                  noack_measured=r.noack_wt_pct) for r in oils.itertuples()]
     # Composition is used only by the mass-balance engine. Empty for base
     # oils: a base oil "made of itself" would hand the engine its own target.
@@ -203,6 +204,7 @@ def training_table(w_main=None):
                   source=r.source, kind="blend",
                   kv100=r.kv100, visc_index=r.visc_index, di_pct=r.di_pct,
                   di_package=r.di_package, vii_pct=r.vii_pct, components=r.components,
+                  noack_method=r.noack_method,
                   noack_measured=r.noack_measured) for r in bl.itertuples()]
     df = pd.DataFrame(rows)
     df["curve_origin"] = "noack_anchored"
@@ -309,13 +311,20 @@ def bootstrap_ensemble(df, engine, w_main, n_boot=50, seed=200, **engine_kw):
     from the out-of-bag pool turns it into a prediction interval. Residuals
     are pooled separately for base oils and blends: their errors differ by a
     factor of several, and one pool would mis-size both bands.
+
+    The resampling is stratified: base oils and blends are each resampled
+    with replacement to their own count. Unstratified, every blend added to
+    the training set would thin out the base oils in a typical resample and
+    make the base-oil power law noisier, though blends never enter its fit.
     """
     rng = np.random.default_rng(seed)
     models, resid = [], {"base": [], "blend": []}
     n = len(df)
     kind = _kind(df)
+    strata = [np.flatnonzero(kind == k) for k in ("base", "blend")]
+    strata = [s for s in strata if len(s)]
     for b in range(n_boot):
-        idx = rng.integers(0, n, n)
+        idx = np.concatenate([s[rng.integers(0, len(s), len(s))] for s in strata])
         oob = np.setdiff1d(np.arange(n), idx)
         m = TMainModel(engine, w_main, seed=b, **engine_kw).fit(df.iloc[idx])
         models.append(m)

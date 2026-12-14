@@ -392,6 +392,29 @@ stand as written, with these updates:
   for the PAOs and GTL 9.8, and the WO sample ID NGQ9998, which matches no
   table.
 
+**Third update: three more patents and a corrected 600R value.**
+
+- **US 9,222,049** adds six blends with a fourth package (D), the only one
+  blended at two treat rates (10 and 12.5 wt%). Its Noack values, for blends
+  and base oils alike, are ASTM D5800. The treat-rate test is consistent with
+  proportional scaling (13.75 predicted vs 14.05 for a constant excess,
+  measured 13.40). The gap between the two is a third of the patent's scatter,
+  so the question stays open.
+- **US 8,658,018** adds five base-oil mixtures with no additives. The
+  component sum misses them by 1.1 wt% on average (about 5 % of the Noack),
+  so the linear mass balance has a floor of that size even with no
+  additives.
+- **WO 2006/019821** confirms that its "GF-3 Additive #2" is package A (its
+  Comparative Engine Oil 2 is the US 7,476,645 all-GTL 0W-20). Its Engine
+  Oil 1 is the only blend measured below its component sum. It is kept out
+  of the fit, and its prediction (10.39 vs 9.00 wt%) is reported.
+- **Chevron 600R:** the US distributor link now redirects. ICONIC Base
+  Oil's 2023 bulletin gives Noack 2.2 wt% (ASTM D5800-B), KV100 11.83 cSt,
+  VI 108. This value replaces 2 wt%.
+- **Results now:** within a known package, MAE 0.42 wt% on the 12 TGA blends
+  and 1.07 wt% on the 6 D5800 blends. Unknown package: 1.3 wt%, worst 3.5.
+  All 33 oils in the bootstrap pipeline: 1.16 wt%, coverage 97 %.
+
 Details: `model_report.md` §2.1, §2.4, §4.9 and §5.6, and
 `analysis/results/report.txt` section 4b.
 

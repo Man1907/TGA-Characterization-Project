@@ -3,7 +3,7 @@
 1. DATA
 ========================================================================
 base oils with TGA Noack : 15  (sources: US7282134, US7476645)
-formulated blends        : 12 (6 US7476645, 6 WO2005066314)
+formulated blends        : 18 fitted (6 US7476645, 6 WO2005066314, 6 US9222049) + 1 check-only + 5 additive-free base-oil mixes
 Noack range              : 0.90 to 49.18 wt%  (sd 13.27)
 features                 : kv100, visc_index, paraffins_pct, monocyclo_pct, multicyclo_pct, pour_point_c
 
@@ -67,8 +67,19 @@ from the base-oil power law:
   WO066314-Ex8       [C] 88.7% US7282134-Ex11 (3.19)
   WO066314-Ex9       [C] 79.83% US7282134-Ex11 (3.19) + 8.87% GTL-9.8 (1.39)
   WO066314-Ex10      [C] 26.61% US7282134-Ex11 (3.19) + 62.09% GTL-9.8 (1.39)
-  WO066314-Ex11      [A] 47.67% US7282134-Ex10 (2.80) + 31.78% Chevron-600R (2.00)
-  WO066314-Ex12      [A] 31.78% US7282134-Ex10 (2.80) + 47.67% Chevron-600R (2.00)
+  WO066314-Ex11      [A] 47.67% US7282134-Ex10 (2.80) + 31.78% Chevron-600R (2.20)
+  WO066314-Ex12      [A] 31.78% US7282134-Ex10 (2.80) + 47.67% Chevron-600R (2.20)
+  US9222049-Ex1      [D] 89.8% US9222049-BO1 (14.00)
+  US9222049-Ex2      [D] 87.3% US9222049-BO2 (15.00)
+  US9222049-C1       [D] 87.3% Yubase-4 (14.50)
+  US9222049-C2       [D] 87.3% Yubase-4+ (13.40)
+  US9222049-C3       [D] 40.6% Yubase-3 (40.10) + 46.7% Yubase-4 (14.50)
+  US9222049-C4       [D] 40.4% Yubase-3 (40.10) + 46.4% Yubase-4 (14.50)
+
+                        source     noack_method  blends
+US 7,476,645 B2, Tables VII-IX ASTM D6375 (TGA)       6
+      US 9,222,049 B2, Table 2       ASTM D5800       6
+   WO 2005/066314 A1, Table IV ASTM D6375 (TGA)       6
 
         sample_id package  di_pct  vii_pct  measured  component_sum  excess  excess_per_unit_di  share_explained
   0W20-FT4A-PAO40       A   10.35      0.0     14.36          10.72    3.64               35.21             0.75
@@ -81,47 +92,85 @@ from the base-oil power law:
      WO066314-Ex8       C   11.30      0.0      3.10           2.83    0.27                2.39             0.91
      WO066314-Ex9       C   11.30      0.0      2.90           2.67    0.23                2.04             0.92
     WO066314-Ex10       C   11.30      0.0      2.00           1.71    0.29                2.56             0.86
-    WO066314-Ex11       A   10.35     10.0      6.24           1.97    4.27                 NaN             0.32
-    WO066314-Ex12       A   10.35     10.0      6.31           1.84    4.47                 NaN             0.29
+    WO066314-Ex11       A   10.35     10.0      6.24           2.03    4.21                 NaN             0.33
+    WO066314-Ex12       A   10.35     10.0      6.31           1.94    4.37                 NaN             0.31
+    US9222049-Ex1       D   10.00      0.0     13.40          12.57    0.83                8.28             0.94
+    US9222049-Ex2       D   12.50      0.0     14.50          13.10    1.40               11.24             0.90
+     US9222049-C1       D   12.50      0.0     13.30          12.66    0.64                5.13             0.95
+     US9222049-C2       D   12.50      0.0     14.00          11.70    2.30               18.41             0.84
+     US9222049-C3       D   12.50      0.0     23.40          23.05    0.35                2.78             0.99
+     US9222049-C4       D   12.50      0.0     25.60          22.93    2.67               21.37             0.90
 
-the excess is positive for all 12 blends. Per unit DI it differs by package:
-  package A (6 blends): 6.5-35.2 wt%   Unnamed 'standard passenger car' DI package, 10.35 wt% (US 7,476,645; taken to be WO 2005/066314 'PCMO DI Pkg. #1', also 10.35 wt%)
+the excess is positive for all 18 blends. Per unit DI it differs by package:
+  package A (6 blends): 6.5-35.2 wt%   Unnamed 'standard passenger car' DI package, 10.35 wt% (US 7,476,645; WO 2006/019821 'GF-3 Additive #2', whose Comparative Engine Oil 2 is the US 7,476,645 all-GTL 0W-20 formulation; taken to be WO 2005/066314 'PCMO DI Pkg. #1', also 10.35 wt%)
   package B (1 blends): 12.0-12.0 wt%   WO 2005/066314 'PCMO DI Pkg. #2', 13.4 wt%
-  package C (3 blends): 2.0-2.6 wt%   WO 2005/066314 'PCMO DI Pkg. #3', 11.3 wt%
+  package C (3 blends): 2.0-2.6 wt%   WO 2005/066314 'PCMO DI Pkg. #3', 11.3 wt% (taken to be WO 2006/019821 'GF-3 Additive #1', also 11.30 wt%)
+  package D (6 blends): 2.8-21.4 wt%   Mid-SAPS passenger-car package (US 9,222,049), 10 and 12.5 wt%
 
-fitted on all 12, interaction: A: x_DI*(2.1 + 2.47*S_base); B: x_DI*(12.0); C: x_DI*(2.3); VII: x_VII*35.3; unknown package x_DI*11.0
-fitted on all 12, additive   : A: x_DI*(22.2); B: x_DI*(12.0); C: x_DI*(2.3); VII: x_VII*20.7; unknown package x_DI*12.2
+fitted on all 18, interaction: A: x_DI*(2.1 + 2.47*S_base); B: x_DI*(12.0); C: x_DI*(2.3); D: x_DI*(10.5 + 0.05*S_base); VII: x_VII*34.3; unknown package x_DI*11.1
+fitted on all 18, additive   : A: x_DI*(22.2); B: x_DI*(12.0); C: x_DI*(2.3); D: x_DI*(11.4); VII: x_VII*19.9; unknown package x_DI*12.0
 
 held-out tests (Noack wt%), both excess forms x both PAO sources.
   within : leave-one-blend-out, its package keeps its other blends
            (package B has one blend, so it is not testable this way)
   unknown: leave-one-PACKAGE-out, the blend's package treated as unknown
 excess_model pao_source  n_within  mae_within  rmse_within  max_within  mae_unknown_pkg  max_unknown_pkg
-    additive  datasheet      11.0       0.629        0.940       1.952            1.818            3.727
-    additive  power_law      11.0       0.675        1.039       2.368            1.839            3.727
- interaction  datasheet      11.0       0.424        0.646       1.718            1.780            3.727
- interaction  power_law      11.0       0.506        0.810       2.241            1.810            3.727
+    additive  datasheet      17.0       0.710        0.966       1.952            1.366            3.486
+    additive  power_law      17.0       0.740        1.030       2.368            1.383            3.486
+ interaction  datasheet      17.0       0.645        0.929       2.238            1.341            3.486
+ interaction  power_law      17.0       0.698        1.008       2.241            1.362            3.486
 
 per blend (interaction, PAO datasheet):
         sample_id package  measured  within  unknown_package  err_within  err_unknown
-  0W20-FT4A-PAO40       A     14.36   13.75            11.46       -0.61        -2.90
-10W30-FT8B-PAO100       A      3.65    2.79             2.87       -0.86        -0.78
-        FT4A-PAO8       A      7.19    8.91             7.25        1.72         0.06
-       FT4A-PAO25       A     13.77   13.16            10.96       -0.61        -2.81
-      FT4B-PAO100       A      9.60    9.47             7.94       -0.13        -1.66
-     allFTBO-0W20       A      8.86    9.02             7.56        0.16        -1.30
-     WO066314-Ex6       B     11.00     NaN            10.81         NaN        -0.19
-     WO066314-Ex8       C      3.10    3.09             4.56       -0.01         1.46
-     WO066314-Ex9       C      2.90    2.95             4.40        0.05         1.50
-    WO066314-Ex10       C      2.00    1.96             3.44       -0.04         1.44
-    WO066314-Ex11       A      6.24    6.48             2.71        0.24        -3.53
-    WO066314-Ex12       A      6.31    6.07             2.58       -0.24        -3.73
+  0W20-FT4A-PAO40       A     14.36   13.75            11.60       -0.61        -2.76
+10W30-FT8B-PAO100       A      3.65    2.79             3.02       -0.86        -0.63
+        FT4A-PAO8       A      7.19    8.91             7.40        1.72         0.21
+       FT4A-PAO25       A     13.77   13.16            11.11       -0.61        -2.66
+      FT4B-PAO100       A      9.60    9.47             8.09       -0.13        -1.51
+     allFTBO-0W20       A      8.86    9.02             7.71        0.16        -1.15
+     WO066314-Ex6       B     11.00     NaN            10.85         NaN        -0.15
+     WO066314-Ex8       C      3.10    3.09             4.42       -0.01         1.32
+     WO066314-Ex9       C      2.90    2.95             4.26        0.05         1.36
+    WO066314-Ex10       C      2.00    1.96             3.30       -0.04         1.30
+    WO066314-Ex11       A      6.24    6.44             2.92        0.20        -3.32
+    WO066314-Ex12       A      6.31    6.11             2.82       -0.20        -3.49
+    US9222049-Ex1       D     13.40   13.75            13.67        0.35         0.27
+    US9222049-Ex2       D     14.50   14.50            14.47       -0.00        -0.03
+     US9222049-C1       D     13.30   14.25            14.04        0.95         0.74
+     US9222049-C2       D     14.00   12.67            13.08       -1.33        -0.92
+     US9222049-C3       D     23.40   25.64            24.43        2.24         1.03
+     US9222049-C4       D     25.60   24.08            24.31       -1.52        -1.29
+
+by Noack method of the blend (default model; leave-one-out inside the subset):
+  TGA Noack (D6375) only   n=12  within MAE 0.416, worst 1.72
+  D5800 only (US9222049)   n= 6  within MAE 1.065, worst 2.24
+
+treat rate (package D: US9222049 Ex 1 at 10 wt%, fitted from the five
+blends at 12.5 wt%, additive form):
+  excess proportional to x_DI: 13.75   excess fixed at its 12.5 % value: 14.05   measured 13.40 wt%
+  proportional is closer, but the two differ by 0.3 wt%, well inside this
+  patent's blend-to-blend scatter (~1 wt%); not a decisive test.
+
+not fitted: WO019821-EO1 (Noack method not stated; package assumed; measured below its component sum):
+  component sum 10.13, predicted (package C) 10.39, measured 9.00 wt%
+
+base-oil mixtures WITHOUT additives (US8658018 Table III, D5800):
+  sample_id                    components  measured  component_sum  error  rel_error
+US8658018-A FT-A-US8658018:50;EM-330SN:50     22.02          20.98  -1.04      -0.05
+US8658018-B FT-C-US8658018:50;EM-330SN:50     16.66          17.43   0.77       0.05
+US8658018-C FT-A-US8658018:70;EM-330SN:30     28.31          26.31  -2.00      -0.07
+US8658018-D FT-C-US8658018:70;EM-330SN:30     21.08          21.35   0.27       0.01
+US8658018-E     EM-100SN:67;EM-CORE150:33     25.00          23.51  -1.49      -0.06
+  component sum: MAE 1.11 wt%, mean error -0.70 (5% relative). The
+  linear sum alone is off by about 5 % of the Noack (these mixes are at
+  17-28 wt%), so an excess smaller than that is not distinguishable from
+  mixing non-ideality.
 
 all-PAO blend read as Table VIII prints it (31.83 FT-4A + 57.52 PAO-8):
-  within MAE 0.486 vs 0.424 as all-PAO (Table IX reading, used).
-Caveats: DI treat rate never varies within a package (A 10.35, B 13.4,
-C 11.3 wt%), so scaling with treat rate is still assumed; package A in
-the WO blends is assumed to be the US7476645 package.
+  within MAE 0.686 vs 0.645 as all-PAO (Table IX reading, used).
+Caveats: packages A, B, C are each blended at one treat rate; package A
+in the WO blends is assumed to be the US7476645 package; D5800 and TGA
+Noack are treated as the same quantity.
 
 ========================================================================
 5. WHAT THE GP USED
@@ -180,27 +229,27 @@ Mineral gasoline-engine oil (Jumbo Oils), 40 C/min single         9         40.0
 width prior w_main = 20.29 C (median single-step width, raw curves at 10 +/- 1 C/min)
 heating-rate shift dT_main/dln(beta) = 23.8 C (Al-Bayaty, 5 rates)
 
-anchored training rows: 27 (15 base oils, 12 blends)
+anchored training rows: 33 (15 base oils, 18 blends)
 anchor self-check: max |implied - measured Noack| = 9.70e-08 wt%  OK
 
 leave-one-out over all anchored rows; T_main prediction converted to Noack;
 90% interval = 50 bootstraps + out-of-bag residuals:
                               engine     rows  n   mae  rmse     r2  ci90_coverage
-           Mass balance (components) base_oil 15 1.525 1.773  0.981          0.933
-           Mass balance (components)    blend 12 0.661 0.907  0.949          0.917
-           Mass balance (components)      all 27 1.141 1.453  0.979          0.926
-Mass balance (components) [additive] base_oil 15 1.525 1.773  0.981          0.933
-Mass balance (components) [additive]    blend 12 0.711 0.972  0.941          1.000
-Mass balance (components) [additive]      all 27 1.163 1.471  0.979          0.963
-                   Power law (KV100) base_oil 15 1.525 1.773  0.981          0.933
-                   Power law (KV100)    blend  9 6.732 7.187 -3.530          0.889
-                   Power law (KV100)      all 24 3.478 4.619  0.802          0.917
-                           SVR (RBF) base_oil 15 3.537 7.451  0.662          0.933
-                           SVR (RBF)    blend  9 3.114 3.541 -0.100          0.889
-                           SVR (RBF)      all 24 3.378 6.277  0.635          0.917
-                       Random Forest base_oil 15 4.405 9.142  0.491          0.867
-                       Random Forest    blend  9 3.136 4.004 -0.406          1.000
-                       Random Forest      all 24 3.929 7.632  0.460          0.917
+           Mass balance (components) base_oil 15 1.645 1.959  0.977          1.000
+           Mass balance (components)    blend 18 0.748 0.966  0.977          0.944
+           Mass balance (components)      all 33 1.156 1.501  0.977          0.970
+Mass balance (components) [additive] base_oil 15 1.645 1.959  0.977          1.000
+Mass balance (components) [additive]    blend 18 0.772 0.980  0.977          1.000
+Mass balance (components) [additive]      all 33 1.169 1.506  0.977          1.000
+                   Power law (KV100) base_oil 15 1.645 1.959  0.977          1.000
+                   Power law (KV100)    blend 15 8.489 9.512 -1.657          0.867
+                   Power law (KV100)      all 30 5.067 6.867  0.526          0.933
+                           SVR (RBF) base_oil 15 4.128 8.218  0.589          0.933
+                           SVR (RBF)    blend  9 3.185 3.539 -0.098          0.889
+                           SVR (RBF)      all 24 3.775 6.848  0.566          0.917
+                       Random Forest base_oil 15 4.608 9.703  0.427          0.867
+                       Random Forest    blend  9 3.116 3.949 -0.368          1.000
+                       Random Forest      all 24 4.048 8.043  0.401          0.917
 
 The power law is fitted on base oils only, so its blend rows are
 extrapolation (section 4). SVR/RF see KV100, VI and di_pct only; three WO
