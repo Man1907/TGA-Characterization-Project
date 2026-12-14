@@ -165,6 +165,8 @@ def anchor_t_main(noack, w_main, f_light=0.0, dT_light=45.0, ash_pct=0.0,
     Mass remaining at 250 C rises monotonically with T_main, so a bracketed
     root always exists for 0 < noack < 100 - ash."""
     top = 100.0 - ash_pct
+    if not np.isfinite(noack):
+        return np.nan
     noack = float(np.clip(noack, 1e-6, top - 1e-6))
     g = lambda Tm: noack_of([Tm, w_main, f_light, dT_light, ash_pct],
                             f_heavy=f_heavy) - noack
@@ -179,27 +181,30 @@ def _ref_base(sid):
 
 
 def training_table(w_main=None):
-    """One row per oil with a measured TGA Noack: 15 base oils + 6 blends.
+    """One row per oil with a measured TGA Noack: 15 base oils + 12 blends
+    (US7476645 Tables VII-IX, WO2005066314 Table IV).
 
-    Rows without a measured target (Comparative Examples 20/21, Rostek, the
-    WO2005066314 guess, fuel and powder presets) are deliberately absent.
+    Rows without a measured target (Comparative Examples 20/21, Rostek, fuel
+    and powder presets, WO2005066314 Example 7) are deliberately absent.
+    Three WO blends have no printed KV100/VI; the feature-based engines skip
+    them, the mass balance (which needs only composition) uses them.
     """
     w_main = width_prior() if w_main is None else w_main
     oils = D.base_oils(with_noack_only=True)
-    bl = D.blends()
+    bl = B.blend_rows()
     rows = [dict(sample_id=r.sample_id, name=r.name, oil_class=r.oil_class,
                  source=_ref_base(r.sample_id), kind="base_oil",
                  kv100=r.kv100, visc_index=r.visc_index, di_pct=0.0,
+                 di_package="", vii_pct=0.0, components="",
                  noack_measured=r.noack_wt_pct) for r in oils.itertuples()]
+    # Composition is used only by the mass-balance engine. Empty for base
+    # oils: a base oil "made of itself" would hand the engine its own target.
     rows += [dict(sample_id=r.sample_id, name=r.name, oil_class=r.oil_class,
-                  source="US 7,476,645 B2, Tables VII-IX", kind="blend",
+                  source=r.source, kind="blend",
                   kv100=r.kv100, visc_index=r.visc_index, di_pct=r.di_pct,
-                  noack_measured=r.noack_wt_pct) for r in bl.itertuples()]
+                  di_package=r.di_package, vii_pct=r.vii_pct, components=r.components,
+                  noack_measured=r.noack_measured) for r in bl.itertuples()]
     df = pd.DataFrame(rows)
-    # Composition, used only by the mass-balance engine. Empty for base oils:
-    # a base oil "made of itself" would hand the engine its own target.
-    df["components"] = df.sample_id.map(
-        lambda s: B.to_str(B.COMPOSITION[s]) if s in B.COMPOSITION else "")
     df["curve_origin"] = "noack_anchored"
     df["heating_rate"] = ANCHOR_BETA
     df["T_main"] = [anchor_t_main(n, w_main) for n in df.noack_measured]
@@ -248,7 +253,7 @@ class TMainModel:
     components is the one fitted here, so its bootstrap spread carries over.
     """
     def __init__(self, engine, w_main, seed=0, excess_model="interaction",
-                 pao_source="power_law"):
+                 pao_source="datasheet"):
         self.engine, self.w_main, self.seed = engine, w_main, seed
         self.excess_model, self.pao_source = excess_model, pao_source
 
@@ -262,27 +267,38 @@ class TMainModel:
                 self.mb_ = B.MassBalance(self.excess_model, self.pao_source).fit(
                     df.assign(components=_components(df)), self.m_)
         else:
+            ok = np.isfinite(df[FEATURES].to_numpy(float)).all(axis=1)
             self.m_ = clone(_engine(self.engine, self.seed)).fit(
-                df[FEATURES].to_numpy(float), df.T_main.to_numpy(float))
+                df[FEATURES].to_numpy(float)[ok], df.T_main.to_numpy(float)[ok])
         return self
 
     def predict_noack(self, X):
-        """Noack (wt%) for the Noack-space engines."""
+        """Noack (wt%) for the Noack-space engines. NaN where not predictable."""
         X = pd.DataFrame(X)
-        n = self.m_.predict(X[["kv100"]]).astype(float)
+        n = self.m_.predict(X[["kv100"]].astype(float)).astype(float)
         if self.engine == MASS_BALANCE:
             comps = _components(X).to_numpy()
+            pkg = X["di_package"].fillna("A").astype(str).to_numpy() if "di_package" in X \
+                else np.full(len(X), "A")
+            vii = X["vii_pct"].fillna(0.0).to_numpy(float) if "vii_pct" in X \
+                else np.zeros(len(X))
             for i, c in enumerate(comps):
                 if c:
-                    n[i] = self.mb_.predict(c, float(X.di_pct.iloc[i]))
+                    n[i] = self.mb_.predict(c, float(X.di_pct.iloc[i]), pkg[i] or "A", vii[i])
         return n
 
     def predict(self, X):
         X = pd.DataFrame(X)
         if self.engine in ("Power law (KV100)", MASS_BALANCE):
-            return np.array([anchor_t_main(float(np.clip(n, 1e-3, 99.9)), self.w_main)
+            return np.array([anchor_t_main(float(np.clip(n, 1e-3, 99.9)) if np.isfinite(n)
+                                           else np.nan, self.w_main)
                              for n in self.predict_noack(X)])
-        return self.m_.predict(X[FEATURES].to_numpy(float))
+        F = X[FEATURES].to_numpy(float)
+        out = np.full(len(X), np.nan)
+        ok = np.isfinite(F).all(axis=1)
+        if ok.any():
+            out[ok] = self.m_.predict(F[ok])
+        return out
 
 
 def bootstrap_ensemble(df, engine, w_main, n_boot=50, seed=200, **engine_kw):
@@ -307,7 +323,7 @@ def bootstrap_ensemble(df, engine, w_main, n_boot=50, seed=200, **engine_kw):
             o = df.iloc[oob]
             r = o.T_main.to_numpy() - m.predict(o)
             for k in resid:
-                resid[k].extend(r[kind[oob] == k])
+                resid[k].extend(r[(kind[oob] == k) & np.isfinite(r)])
     resid = {k: np.asarray(v) for k, v in resid.items()}
     return dict(models=models, resid=resid, w_main=w_main, engine=engine)
 
@@ -319,6 +335,9 @@ def predict_interval(ens, features, level=90.0, seed=0):
     """
     X = pd.DataFrame([dict(features)])
     pts = np.array([m.predict(X)[0] for m in ens["models"]])
+    if not np.isfinite(pts).any():
+        return np.nan, pts, (np.nan, np.nan)
+    pts = pts[np.isfinite(pts)]
     rng = np.random.default_rng(seed)
     draws = np.repeat(pts, 20)
     pool = ens["resid"][_kind(X)[0]]

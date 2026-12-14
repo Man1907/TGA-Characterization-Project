@@ -1,76 +1,99 @@
 """Noack volatility of a formulated oil from its components (mass balance).
 
-A finished engine oil is base oils + PAO + additive package (DI) + pour-point
-depressant (PPD). Each volatile component loses mass on its own, so to first
-order the blend's Noack is the mass-weighted sum of its components' Noack:
+A finished engine oil is base oils (+ PAO) + additive package (DI) + optional
+viscosity-index improver (VII) + pour-point depressant (PPD). Each volatile
+component loses mass on its own, so to first order the blend's Noack is the
+mass-weighted sum of its components' Noack:
 
     S        = sum_c x_c N_c                  (x_c = wt fraction in the blend)
+    S_base   = S / sum_c x_c                  (Noack of the base-oil portion)
     N_blend  = S + excess
 
-The six blends of US 7,476,645 B2 (Tables VII-IX) all carry 10.35 wt% of the
-same DI package, and the measured Noack is always ABOVE S (+1.0 to +3.6 wt%).
-Two forms are offered for that excess:
+Every measured blend lies ABOVE S. The excess is carried by the additives:
 
-    additive     excess = x_DI * n_DI
-                 the DI package evaporates as if it were an oil of Noack n_DI
-                 (its diluent oil and light additive fragments). 1 parameter.
-    interaction  excess = x_DI * (n0 + n1 * S_base)
-                 S_base = S / sum_c x_c, the Noack of the base-oil portion.
-                 The excess grows with how volatile the base oils are. 2
-                 parameters. The mechanism is not identified: every blend has
-                 the same DI treat, so this data cannot say whether the DI
-                 package itself, non-ideal co-evaporation or the PPD carries it.
+    excess = x_DI * f_p(S_base) + x_VII * n_VII
 
-Both reduce to S when x_DI = 0, so a plain base-oil mix is never shifted.
-Coefficients are fitted by non-negative least squares, so excess >= 0.
-PPD (a polymethacrylate, 0.3 wt%) is treated as non-volatile.
+    f_p = n0_p                      "additive" form, per DI package p
+    f_p = n0_p + n1_p * S_base      "interaction" form, used for a package
+                                    only when >= 4 training blends carry it
 
-Component Noack values
-----------------------
+with all coefficients >= 0 (non-negative least squares, fitted jointly), so
+the excess can never make a blend less volatile than its components. Both
+forms vanish at x_DI = x_VII = 0: a plain base-oil mix is never shifted.
+
+The excess depends on WHICH package is used. WO 2005/066314 blends three
+commercial packages into the same GTL base oils, and their excess per unit
+DI differs about tenfold (src/../analysis/results/report.txt section 4b).
+For a package with no training blends, f is the mean of the fitted
+packages' average f, and its uncertainty is the spread between packages.
+
+n_VII is the effective Noack of an OCP viscosity-improver concentrate (a
+polymer in light diluent oil), fitted from the two WO blends that carry one.
+
+PPD (a polymethacrylate, 0.2-0.3 wt%) is treated as non-volatile.
+
+Data and component Noack values
+-------------------------------
+* Blends: US 7,476,645 B2 Tables VII-IX (6, package A) and WO 2005/066314
+  A1 Table IV (6 with TGA Noack: package A + VII x2, B x1, C x3).
 * GTL base oils: their own measured TGA Noack (ASTM D6375) from the patents.
-  FT-4A is US7476645 Table VI; FT-4B and FT-8B are the same oils as
-  US7282134 Examples 6 and 15.
-* PAOs: the patent gives no Noack for them. Two sources are offered:
-    power_law  the GTL base-oil law N = a KV100^b at the grade's nominal KV100
-    datasheet  supplier typical values (PAO 4 and PAO 8 only; heavier grades
-               fall back to the power law, where N < 0.2 wt% either way)
-  Datasheet Noack is ASTM D5800 (the Noack apparatus); D6375 is calibrated to
-  give the same number.
+* PAO 4 and PAO 8: Chevron Phillips Synfluid C10-based grades, manufacturer
+  brochure "Synfluid PAO, Designed for extreme performance" (2015): PAO 4 cSt
+  KV100 3.8, Noack 13.6 wt%; PAO 8 cSt KV100 7.8, Noack 3.8 wt%. These are
+  the grades of the patent's era (the C12 "HVI" grades came later).
+  Heavier PAOs (25-100) have no published Noack; the GTL power law puts them
+  below 0.2 wt%.
+* Chevron 600R (Group II, WO Ex 11-12): Noack 2 wt% (CEC-L-40), Chevron
+  Neutral Oil 600R technical data sheet; KV100 about 11.9 cSt [verify].
+* Chevron GTL Base Oil 9.8 (WO Ex 9-10): KV100 9.83, VI 163; no Noack
+  reported, so the GTL power law is used (about 1.4 wt%) [estimate].
 """
 import numpy as np, pandas as pd
 from scipy.optimize import nnls
 
 from . import datasets as D
 
-EXCESS_MODELS = ("interaction", "additive")    # first = default (best leave-one-blend-out)
-PAO_SOURCES = ("power_law", "datasheet")
+EXCESS_MODELS = ("interaction", "additive")    # first = default
+PAO_SOURCES = ("datasheet", "power_law")       # first = default
+MIN_BLENDS_FOR_SLOPE = 4
 
-# PAO grades in the patent blends. datasheet_noack: supplier typical values,
-# read from distributor listings of Chevron Phillips Synfluid grades [verify
-# against the current CPChem technical data sheets before publication]:
-#   Synfluid PAO 4 cSt          KV100 3.85, Noack 13.3 wt% (ASTM D5800)
-#   Synfluid PAO 8 cSt (C10)    Noack 3.9 wt%; the newer C12 "HVI" grade is
-#                               listed at 2.8-3.4 wt%
-# ExxonMobil lists SpectraSyn 4 at "< 14.0" wt%, consistent with the above.
 PAOS = {
-    "PAO-4":   dict(name="PAO 4 cSt (Chevron Phillips Synfluid)", kv100=4.0, datasheet_noack=13.3),
-    "PAO-8":   dict(name="PAO 8 cSt (Chevron Phillips Synfluid)", kv100=8.0, datasheet_noack=3.9),
-    "PAO-25":  dict(name="PAO 25 cSt (Chevron Phillips)",         kv100=25.0, datasheet_noack=None),
-    "PAO-40":  dict(name="PAO 40 cSt (Durasyn 174)",              kv100=40.0, datasheet_noack=None),
-    "PAO-100": dict(name="PAO 100 cSt (Mobil SHF-1003)",          kv100=100.0, datasheet_noack=None),
+    "PAO-4":   dict(name="PAO 4 cSt (Chevron Phillips Synfluid, C10)", kv100=3.8,
+                    datasheet_noack=13.6),
+    "PAO-8":   dict(name="PAO 8 cSt (Chevron Phillips Synfluid, C10)", kv100=7.8,
+                    datasheet_noack=3.8),
+    "PAO-25":  dict(name="PAO 25 cSt (Chevron Phillips)",  kv100=25.0, datasheet_noack=None),
+    "PAO-40":  dict(name="PAO 40 cSt (Durasyn 174)",       kv100=40.0, datasheet_noack=None),
+    "PAO-100": dict(name="PAO 100 cSt (Mobil SHF-1003)",   kv100=100.0, datasheet_noack=None),
+}
+# Other named components without a patent TGA Noack.
+OTHERS = {
+    "Chevron-600R": dict(name="Group II base oil 12 cSt (Chevron 600R)", kv100=11.9,
+                         noack=2.0, origin="datasheet (CEC-L-40)"),
+    "GTL-9.8":      dict(name="GTL base oil 9.8 cSt (Chevron GTL Base Oil 9.8)",
+                         kv100=9.83, noack=None, origin="power law"),
 }
 
-# US7476645 Tables VII-IX, wt% of the finished oil. Keys of measured base
-# oils are their sample_id in src/datasets.py.
 FT_4A, FT_4B, FT_8B = "US7476645-FT-4A", "US7282134-Ex6", "US7282134-Ex15"
-COMPOSITION = {
+GTL_63A, GTL_63B = "US7282134-Ex10", "US7282134-Ex11"   # WO "Example 4", "Example 5"
+COMPOSITION = {          # wt% of the finished oil
+    # US7476645 Tables VII-IX
     "0W20-FT4A-PAO40":   [(FT_4A, 73.36), ("PAO-40", 15.99)],
     "10W30-FT8B-PAO100": [(FT_8B, 78.50), ("PAO-100", 10.85)],
     "FT4A-PAO8":         [("PAO-4", 31.83), ("PAO-8", 57.52)],   # = Table IX all-PAO, see datasets.py
     "FT4A-PAO25":        [(FT_4A, 69.87), ("PAO-25", 19.47)],
     "FT4B-PAO100":       [(FT_4B, 66.15), ("PAO-100", 23.20)],
     "allFTBO-0W20":      [(FT_4B, 53.74), (FT_8B, 35.61)],
+    # WO 2005/066314 Table IV
+    "WO066314-Ex6":  [(FT_4B, 86.30)],
+    "WO066314-Ex8":  [(GTL_63B, 88.70)],
+    "WO066314-Ex9":  [(GTL_63B, 79.83), ("GTL-9.8", 8.87)],
+    "WO066314-Ex10": [(GTL_63B, 26.61), ("GTL-9.8", 62.09)],
+    "WO066314-Ex11": [(GTL_63A, 47.67), ("Chevron-600R", 31.78)],
+    "WO066314-Ex12": [(GTL_63A, 31.78), ("Chevron-600R", 47.67)],
 }
+# The other reading of US7476645 Table VIII column 1, for sensitivity only.
+ALT_FT4A_PAO8 = [(FT_4A, 31.83), ("PAO-8", 57.52)]
 
 
 # ------------------------------------------------------------- components
@@ -91,18 +114,18 @@ def parse(s):
 
 
 def library():
-    """Every component the engine knows: measured base oils, PAO grades.
-
-    Columns: key, name, kind, kv100, noack (measured or datasheet, NaN when
-    only the power law gives one), origin.
-    """
+    """Every component the engine knows. noack is NaN where only the power
+    law gives one."""
     bo = D.base_oils(with_noack_only=True)
     rows = [dict(key=r.sample_id, name=r.name, kind="base oil", kv100=r.kv100,
                  noack=r.noack_wt_pct, origin="measured (TGA Noack, patent)")
             for r in bo.itertuples()]
+    rows += [dict(key=k, name=v["name"], kind="base oil", kv100=v["kv100"],
+                  noack=np.nan if v["noack"] is None else v["noack"], origin=v["origin"])
+             for k, v in OTHERS.items()]
     rows += [dict(key=k, name=v["name"], kind="PAO", kv100=v["kv100"],
                   noack=np.nan if v["datasheet_noack"] is None else v["datasheet_noack"],
-                  origin="datasheet / power law" if v["datasheet_noack"] else "power law")
+                  origin="manufacturer datasheet" if v["datasheet_noack"] else "power law")
              for k, v in PAOS.items()]
     return pd.DataFrame(rows)
 
@@ -118,27 +141,30 @@ def _measured():
     return _MEASURED
 
 
-def component_noack(key, power_law, pao_source="power_law"):
+def component_noack(key, power_law, pao_source="datasheet"):
     """(Noack wt%, origin) of one component.
 
-    key: a base-oil sample_id, a PAO grade, or 'KV=<cSt>' for an
+    key: a base-oil sample_id, a key of OTHERS or PAOS, or 'KV=<cSt>' for an
     unlisted hydrocarbon base oil (power law at that KV100).
-    power_law: fitted src.models.PowerLawKV.
     """
     pl = lambda kv: float(power_law.predict(pd.DataFrame({"kv100": [kv]}))[0])
     if key in _measured():
         return float(_measured()[key][1]), "measured"
+    if key in OTHERS:
+        o = OTHERS[key]
+        return (float(o["noack"]), o["origin"]) if o["noack"] is not None else \
+               (pl(o["kv100"]), "power law")
     if key in PAOS:
         p = PAOS[key]
         if pao_source == "datasheet" and p["datasheet_noack"] is not None:
-            return float(p["datasheet_noack"]), "datasheet"
+            return float(p["datasheet_noack"]), "manufacturer datasheet"
         return pl(p["kv100"]), "power law"
     if key.startswith("KV="):
         return pl(float(key[3:])), "power law"
     raise KeyError(f"unknown component {key!r}")
 
 
-def base_sum(comps, power_law, pao_source="power_law"):
+def base_sum(comps, power_law, pao_source="datasheet"):
     """S (whole-blend basis, wt%) and S_base (base-oil portion basis)."""
     if not comps:
         return np.nan, np.nan
@@ -149,104 +175,166 @@ def base_sum(comps, power_law, pao_source="power_law"):
 
 
 # ------------------------------------------------------------------- model
-class MassBalance:
-    """Blend Noack = component sum + DI excess (module docstring)."""
+UNKNOWN = "unknown"
 
-    def __init__(self, excess_model="interaction", pao_source="power_law"):
+
+class MassBalance:
+    """Blend Noack = component sum + package-specific DI excess + VII term."""
+
+    def __init__(self, excess_model="interaction", pao_source="datasheet"):
         if excess_model not in EXCESS_MODELS or pao_source not in PAO_SOURCES:
             raise ValueError((excess_model, pao_source))
         self.excess_model, self.pao_source = excess_model, pao_source
 
-    def _design(self, S_base, x_di):
-        if self.excess_model == "additive":
-            return np.column_stack([x_di])
-        return np.column_stack([x_di, x_di * S_base])
+    @staticmethod
+    def _rows(rows):
+        rows = rows[rows.components.fillna("").astype(str).str.len() > 0].copy()
+        for c, d in (("di_package", "A"), ("vii_pct", 0.0)):
+            if c not in rows:
+                rows[c] = d
+        rows["vii_pct"] = rows.vii_pct.fillna(0.0)
+        return rows
 
     def fit(self, rows, power_law):
-        """rows: DataFrame with components (str), di_pct, noack_measured."""
+        """rows: DataFrame with components (str), di_pct, di_package,
+        vii_pct, noack_measured."""
         self.pl_ = power_law
-        rows = rows[rows.components.fillna("").str.len() > 0]
-        if len(rows) == 0:                          # nothing to learn the excess from
-            self.coef_, self.used_ = np.zeros(1), "none"
+        rows = self._rows(rows)
+        self.cols_, self.coef_ = [], np.zeros(0)
+        self.pkg_mean_ = {}
+        if len(rows) == 0:
             return self
         S = np.array([base_sum(parse(c), power_law, self.pao_source) for c in rows.components])
         x_di = rows.di_pct.to_numpy(float) / 100.0
+        x_vii = rows.vii_pct.to_numpy(float) / 100.0
+        pkg = rows.di_package.astype(str).to_numpy()
         e = rows.noack_measured.to_numpy(float) - S[:, 0]
-        X = self._design(S[:, 1], x_di)
-        self.used_ = self.excess_model
-        if self.excess_model == "interaction" and (len(np.unique(np.round(S[:, 1], 6))) < 2
-                                                  or np.linalg.matrix_rank(X) < 2):
-            X, self.used_ = np.column_stack([x_di]), "additive"   # slope not identified
-        # Non-negative least squares: the excess can never make a blend less
-        # volatile than its components. All six measured excesses are > 0,
-        # but a 2-parameter fit to 5 resampled blends can swing negative at
-        # the ends without this.
-        self.coef_ = nnls(X, e)[0]                          # length 1 = additive form
+        cols, X = [], []
+        for p in sorted(set(pkg)):
+            m = (pkg == p)
+            cols.append((p, "n0")); X.append(x_di * m)
+            if (self.excess_model == "interaction" and m.sum() >= MIN_BLENDS_FOR_SLOPE
+                    and len(np.unique(np.round(S[m, 1], 6))) >= 2):
+                cols.append((p, "n1")); X.append(x_di * S[:, 1] * m)
+        if (x_vii > 0).any():
+            cols.append(("VII", "n_vii")); X.append(x_vii)
+        X = np.column_stack(X)
+        self.cols_, self.coef_ = cols, nnls(X, e)[0]
+        # average DI excess per unit DI, per package (for unknown packages)
+        for p in sorted(set(pkg)):
+            m = (pkg == p) & (x_di > 0)
+            self.pkg_mean_[p] = float(np.mean([self._f(p, sb) for sb in S[m, 1]])) if m.any() else 0.0
         return self
 
-    def excess(self, S_base, di_pct):
-        x = di_pct / 100.0
-        if len(self.coef_) == 1:
-            return x * self.coef_[0]
-        return x * (self.coef_[0] + self.coef_[1] * S_base)
+    def _coef(self, p, kind):
+        for (cp, ck), v in zip(self.cols_, self.coef_):
+            if cp == p and ck == kind:
+                return float(v)
+        return None
 
-    def predict(self, comps, di_pct):
+    def _f(self, p, S_base):
+        """DI excess per unit DI fraction for package p."""
+        n0 = self._coef(p, "n0")
+        if n0 is None:                          # package not in training data
+            return self.unknown_f()
+        n1 = self._coef(p, "n1") or 0.0
+        return n0 + n1 * S_base
+
+    def unknown_f(self):
+        v = list(self.pkg_mean_.values())
+        return float(np.mean(v)) if v else 0.0
+
+    def packages(self):
+        return sorted(self.pkg_mean_)
+
+    def excess(self, S_base, di_pct, package="A", vii_pct=0.0):
+        n_vii = self._coef("VII", "n_vii") or 0.0
+        return di_pct / 100.0 * self._f(package, S_base) + vii_pct / 100.0 * n_vii
+
+    def predict(self, comps, di_pct, package="A", vii_pct=0.0):
         """Noack (wt%) of a blend. comps: [(key, wt%)] or its string form."""
         comps = parse(comps) if isinstance(comps, str) else comps
         S, S_base = base_sum(comps, self.pl_, self.pao_source)
-        return S + self.excess(S_base, di_pct)
+        return S + self.excess(S_base, di_pct, package, vii_pct)
 
     def describe(self):
-        if len(self.coef_) == 1:
-            return f"excess = x_DI * {self.coef_[0]:.1f} wt%"
-        return f"excess = x_DI * ({self.coef_[0]:.1f} + {self.coef_[1]:.3f} * S_base)"
+        parts = []
+        for p in self.packages():
+            n0, n1 = self._coef(p, "n0"), self._coef(p, "n1")
+            parts.append(f"{p}: x_DI*({n0:.1f}" + (f" + {n1:.2f}*S_base)" if n1 is not None else ")"))
+        nv = self._coef("VII", "n_vii")
+        if nv is not None:
+            parts.append(f"VII: x_VII*{nv:.1f}")
+        return "; ".join(parts)
 
 
 # --------------------------------------------------------------- evaluation
 def blend_rows():
-    """The six patent blends with their composition string."""
-    bl = D.blends()
+    """All blends with a measured Noack, with composition and package."""
+    us = D.blends().assign(di_package="A", vii_pct=0.0,
+                           source="US 7,476,645 B2, Tables VII-IX")
+    wo = D.blends_wo066314().assign(source="WO 2005/066314 A1, Table IV")
+    cols = ["sample_id", "name", "oil_class", "source", "kv100", "visc_index",
+            "noack_wt_pct", "di_pct", "di_package", "vii_pct", "ppd_pct"]
+    bl = pd.concat([us[cols], wo[cols]], ignore_index=True)
     return bl.assign(components=bl.sample_id.map(lambda s: to_str(COMPOSITION[s])),
                      noack_measured=bl.noack_wt_pct)
 
 
-def breakdown(power_law, pao_source="power_law"):
+def breakdown(power_law, pao_source="datasheet", rows=None):
     """Per blend: component sum, measured Noack, excess, share explained."""
-    rows = []
-    for r in blend_rows().itertuples():
+    out = []
+    for r in (blend_rows() if rows is None else rows).itertuples():
         comps = parse(r.components)
         S, S_base = base_sum(comps, power_law, pao_source)
-        rows.append(dict(sample_id=r.sample_id, name=r.name, measured=r.noack_measured,
-                         component_sum=S, base_portion_noack=S_base,
-                         excess=r.noack_measured - S,
-                         share_explained=S / r.noack_measured,
-                         components=" + ".join(
-                             f"{w:g}% {k} ({component_noack(k, power_law, pao_source)[0]:.2f})"
-                             for k, w in comps)))
-    return pd.DataFrame(rows)
+        out.append(dict(sample_id=r.sample_id, name=r.name, package=r.di_package,
+                        di_pct=r.di_pct, vii_pct=r.vii_pct, measured=r.noack_measured,
+                        component_sum=S, base_portion_noack=S_base,
+                        excess=r.noack_measured - S,
+                        excess_per_unit_di=(r.noack_measured - S) / (r.di_pct / 100)
+                        if not r.vii_pct else np.nan,
+                        share_explained=S / r.noack_measured,
+                        components=" + ".join(
+                            f"{w:g}% {k} ({component_noack(k, power_law, pao_source)[0]:.2f})"
+                            for k, w in comps)))
+    return pd.DataFrame(out)
 
 
-def loo(power_law):
-    """Leave-one-blend-out for every excess model x PAO source.
+def _predict_row(m, r):
+    return m.predict(r.components, r.di_pct, r.di_package, r.vii_pct)
 
-    Returns (summary, per-blend predictions). The power law is the one fitted
-    on base oils; base oils are component data here, not targets.
+
+def loo(power_law, rows=None):
+    """Two held-out tests for every excess form x PAO source.
+
+    within   leave-one-blend-out; the held-out blend's package keeps its
+             other blends (NaN when it has none)
+    package  leave-one-PACKAGE-out; every blend of the held-out package is
+             predicted as an unknown package, from the others only
     """
-    br = blend_rows().reset_index(drop=True)
+    br = (blend_rows() if rows is None else rows).reset_index(drop=True)
     per = []
     for em in EXCESS_MODELS:
         for ps in PAO_SOURCES:
             for i in range(len(br)):
-                m = MassBalance(em, ps).fit(br.drop(index=i), power_law)
                 r = br.iloc[i]
+                tr = br.drop(index=i)
+                m = MassBalance(em, ps).fit(tr, power_law)
+                within = (_predict_row(m, r) if (tr.di_package == r.di_package).any()
+                          else np.nan)
+                mp = MassBalance(em, ps).fit(br[br.di_package != r.di_package], power_law)
+                unknown = mp.predict(r.components, r.di_pct, UNKNOWN, r.vii_pct)
                 per.append(dict(excess_model=em, pao_source=ps, sample_id=r.sample_id,
-                                measured=r.noack_measured,
-                                predicted=m.predict(r.components, r.di_pct)))
+                                package=r.di_package, measured=r.noack_measured,
+                                within=within, unknown_package=unknown))
     per = pd.DataFrame(per)
-    per["error"] = per.predicted - per.measured
-    summ = (per.groupby(["excess_model", "pao_source"])
-               .agg(n=("error", "size"), mae=("error", lambda e: e.abs().mean()),
-                    rmse=("error", lambda e: np.sqrt((e ** 2).mean())),
-                    bias=("error", "mean"), max_abs=("error", lambda e: e.abs().max()))
-               .reset_index())
+    per["err_within"] = per.within - per.measured
+    per["err_unknown"] = per.unknown_package - per.measured
+
+    def stats(g):
+        w, u = g.err_within.dropna(), g.err_unknown
+        return pd.Series(dict(n_within=len(w), mae_within=w.abs().mean(),
+                              rmse_within=np.sqrt((w ** 2).mean()), max_within=w.abs().max(),
+                              mae_unknown_pkg=u.abs().mean(), max_unknown_pkg=u.abs().max()))
+    summ = per.groupby(["excess_model", "pao_source"]).apply(stats, include_groups=False).reset_index()
     return summ, per

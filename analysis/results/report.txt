@@ -3,7 +3,7 @@
 1. DATA
 ========================================================================
 base oils with TGA Noack : 15  (sources: US7282134, US7476645)
-formulated blends        : 6
+formulated blends        : 12 (6 US7476645, 6 WO2005066314)
 Noack range              : 0.90 to 49.18 wt%  (sd 13.27)
 features                 : kv100, visc_index, paraffins_pct, monocyclo_pct, multicyclo_pct, pour_point_c
 
@@ -54,52 +54,74 @@ the lightest component. One number cannot carry both.
 ========================================================================
 4b. BLEND MASS BALANCE (src/blending.py)
 ========================================================================
-component Noack (wt%) in brackets; FT oils measured, PAOs from the
-base-oil power law at nominal KV100 (the patent gives no PAO Noack):
-  0W20-FT4A-PAO40    73.36% US7476645-FT-4A (14.60) + 15.99% PAO-40 (0.03)
-  10W30-FT8B-PAO100  78.5% US7282134-Ex15 (2.72) + 10.85% PAO-100 (0.00)
-  FT4A-PAO8          31.83% PAO-4 (14.97) + 57.52% PAO-8 (2.39)
-  FT4A-PAO25         69.87% US7476645-FT-4A (14.60) + 19.47% PAO-25 (0.12)
-  FT4B-PAO100        66.15% US7282134-Ex6 (10.89) + 23.2% PAO-100 (0.00)
-  allFTBO-0W20       53.74% US7282134-Ex6 (10.89) + 35.61% US7282134-Ex15 (2.72)
+component Noack (wt%) in brackets: GTL oils measured (patents); PAO 4/8
+manufacturer datasheet; 600R Chevron datasheet; heavy PAO and GTL 9.8
+from the base-oil power law:
+  0W20-FT4A-PAO40    [A] 73.36% US7476645-FT-4A (14.60) + 15.99% PAO-40 (0.03)
+  10W30-FT8B-PAO100  [A] 78.5% US7282134-Ex15 (2.72) + 10.85% PAO-100 (0.00)
+  FT4A-PAO8          [A] 31.83% PAO-4 (13.60) + 57.52% PAO-8 (3.80)
+  FT4A-PAO25         [A] 69.87% US7476645-FT-4A (14.60) + 19.47% PAO-25 (0.12)
+  FT4B-PAO100        [A] 66.15% US7282134-Ex6 (10.89) + 23.2% PAO-100 (0.00)
+  allFTBO-0W20       [A] 53.74% US7282134-Ex6 (10.89) + 35.61% US7282134-Ex15 (2.72)
+  WO066314-Ex6       [B] 86.3% US7282134-Ex6 (10.89)
+  WO066314-Ex8       [C] 88.7% US7282134-Ex11 (3.19)
+  WO066314-Ex9       [C] 79.83% US7282134-Ex11 (3.19) + 8.87% GTL-9.8 (1.39)
+  WO066314-Ex10      [C] 26.61% US7282134-Ex11 (3.19) + 62.09% GTL-9.8 (1.39)
+  WO066314-Ex11      [A] 47.67% US7282134-Ex10 (2.80) + 31.78% Chevron-600R (2.00)
+  WO066314-Ex12      [A] 31.78% US7282134-Ex10 (2.80) + 47.67% Chevron-600R (2.00)
 
-        sample_id  measured  component_sum  excess  share_explained
-  0W20-FT4A-PAO40     14.36          10.72    3.64             0.75
-10W30-FT8B-PAO100      3.65           2.14    1.51             0.59
-        FT4A-PAO8      7.19           6.14    1.05             0.85
-       FT4A-PAO25     13.77          10.22    3.55             0.74
-      FT4B-PAO100      9.60           7.20    2.40             0.75
-     allFTBO-0W20      8.86           6.82    2.04             0.77
+        sample_id package  di_pct  vii_pct  measured  component_sum  excess  excess_per_unit_di  share_explained
+  0W20-FT4A-PAO40       A   10.35      0.0     14.36          10.72    3.64               35.21             0.75
+10W30-FT8B-PAO100       A   10.35      0.0      3.65           2.14    1.51               14.63             0.59
+        FT4A-PAO8       A   10.35      0.0      7.19           6.51    0.68                6.53             0.91
+       FT4A-PAO25       A   10.35      0.0     13.77          10.22    3.55               34.26             0.74
+      FT4B-PAO100       A   10.35      0.0      9.60           7.20    2.40               23.15             0.75
+     allFTBO-0W20       A   10.35      0.0      8.86           6.82    2.04               19.70             0.77
+     WO066314-Ex6       B   13.40      0.0     11.00           9.40    1.60               11.95             0.85
+     WO066314-Ex8       C   11.30      0.0      3.10           2.83    0.27                2.39             0.91
+     WO066314-Ex9       C   11.30      0.0      2.90           2.67    0.23                2.04             0.92
+    WO066314-Ex10       C   11.30      0.0      2.00           1.71    0.29                2.56             0.86
+    WO066314-Ex11       A   10.35     10.0      6.24           1.97    4.27                 NaN             0.32
+    WO066314-Ex12       A   10.35     10.0      6.31           1.84    4.47                 NaN             0.29
 
-components explain 59%-85% of blend Noack; the excess is always positive,
-mean 2.36 wt% for 10.35 wt% DI package.
-fitted on all 6, interaction: excess = x_DI * (2.9 + 2.477 * S_base)
-fitted on all 6, additive   : excess = x_DI * 22.8 wt%
+the excess is positive for all 12 blends. Per unit DI it differs by package:
+  package A (6 blends): 6.5-35.2 wt%   Unnamed 'standard passenger car' DI package, 10.35 wt% (US 7,476,645; taken to be WO 2005/066314 'PCMO DI Pkg. #1', also 10.35 wt%)
+  package B (1 blends): 12.0-12.0 wt%   WO 2005/066314 'PCMO DI Pkg. #2', 13.4 wt%
+  package C (3 blends): 2.0-2.6 wt%   WO 2005/066314 'PCMO DI Pkg. #3', 11.3 wt%
 
-leave-one-blend-out (Noack wt%), both excess forms x both PAO sources:
-excess_model pao_source  n   mae  rmse   bias  max_abs
-    additive  datasheet  6 1.064 1.256  0.000    1.915
-    additive  power_law  6 0.997 1.159  0.000    1.580
- interaction  datasheet  6 0.668 0.843 -0.054    1.670
- interaction  power_law  6 0.557 0.682 -0.055    1.248
+fitted on all 12, interaction: A: x_DI*(2.1 + 2.47*S_base); B: x_DI*(12.0); C: x_DI*(2.3); VII: x_VII*35.3; unknown package x_DI*11.0
+fitted on all 12, additive   : A: x_DI*(22.2); B: x_DI*(12.0); C: x_DI*(2.3); VII: x_VII*20.7; unknown package x_DI*12.2
 
-per-blend error (predicted - measured):
-excess_model       additive           interaction          
-pao_source        datasheet power_law   datasheet power_law
-sample_id                                                  
-0W20-FT4A-PAO40       -1.60     -1.54       -0.59     -0.47
-10W30-FT8B-PAO100      0.95      1.02       -0.86     -0.84
-FT4A-PAO25            -1.48     -1.42       -0.60     -0.49
-FT4A-PAO8              1.91      1.58        1.67      1.25
-FT4B-PAO100           -0.10     -0.04       -0.12     -0.04
-allFTBO-0W20           0.32      0.39        0.17      0.26
+held-out tests (Noack wt%), both excess forms x both PAO sources.
+  within : leave-one-blend-out, its package keeps its other blends
+           (package B has one blend, so it is not testable this way)
+  unknown: leave-one-PACKAGE-out, the blend's package treated as unknown
+excess_model pao_source  n_within  mae_within  rmse_within  max_within  mae_unknown_pkg  max_unknown_pkg
+    additive  datasheet      11.0       0.629        0.940       1.952            1.818            3.727
+    additive  power_law      11.0       0.675        1.039       2.368            1.839            3.727
+ interaction  datasheet      11.0       0.424        0.646       1.718            1.780            3.727
+ interaction  power_law      11.0       0.506        0.810       2.241            1.810            3.727
 
-'interaction' (the default) beats 'additive' here: MAE 0.56 vs 1.00, worst blend 1.25 vs 1.58 wt%.
-Both are fitted by non-negative least squares (excess >= 0). Caveat: all
-six blends carry the same 10.35 wt% DI, so the x_DI scaling of either
-form is assumed, and the interaction form spends 2 parameters on 6 blends.
-PAO datasheet values (Synfluid PAO 4: 13.3, PAO 8: 3.9 wt%, ASTM D5800)
-give MAE 0.67 vs 0.56 with the power law; they move only the all-PAO blend.
+per blend (interaction, PAO datasheet):
+        sample_id package  measured  within  unknown_package  err_within  err_unknown
+  0W20-FT4A-PAO40       A     14.36   13.75            11.46       -0.61        -2.90
+10W30-FT8B-PAO100       A      3.65    2.79             2.87       -0.86        -0.78
+        FT4A-PAO8       A      7.19    8.91             7.25        1.72         0.06
+       FT4A-PAO25       A     13.77   13.16            10.96       -0.61        -2.81
+      FT4B-PAO100       A      9.60    9.47             7.94       -0.13        -1.66
+     allFTBO-0W20       A      8.86    9.02             7.56        0.16        -1.30
+     WO066314-Ex6       B     11.00     NaN            10.81         NaN        -0.19
+     WO066314-Ex8       C      3.10    3.09             4.56       -0.01         1.46
+     WO066314-Ex9       C      2.90    2.95             4.40        0.05         1.50
+    WO066314-Ex10       C      2.00    1.96             3.44       -0.04         1.44
+    WO066314-Ex11       A      6.24    6.48             2.71        0.24        -3.53
+    WO066314-Ex12       A      6.31    6.07             2.58       -0.24        -3.73
+
+all-PAO blend read as Table VIII prints it (31.83 FT-4A + 57.52 PAO-8):
+  within MAE 0.486 vs 0.424 as all-PAO (Table IX reading, used).
+Caveats: DI treat rate never varies within a package (A 10.35, B 13.4,
+C 11.3 wt%), so scaling with treat rate is still assumed; package A in
+the WO blends is assumed to be the US7476645 package.
 
 ========================================================================
 5. WHAT THE GP USED
@@ -158,34 +180,35 @@ Mineral gasoline-engine oil (Jumbo Oils), 40 C/min single         9         40.0
 width prior w_main = 20.29 C (median single-step width, raw curves at 10 +/- 1 C/min)
 heating-rate shift dT_main/dln(beta) = 23.8 C (Al-Bayaty, 5 rates)
 
-anchored training rows: 21 (15 base oils, 6 blends)
+anchored training rows: 27 (15 base oils, 12 blends)
 anchor self-check: max |implied - measured Noack| = 9.70e-08 wt%  OK
 
 leave-one-out over all anchored rows; T_main prediction converted to Noack;
 90% interval = 50 bootstraps + out-of-bag residuals:
                               engine     rows  n   mae  rmse     r2  ci90_coverage
-           Mass balance (components) base_oil 15 1.544 1.849  0.979          0.933
-           Mass balance (components)    blend  6 0.634 0.738  0.960          1.000
-           Mass balance (components)      all 21 1.284 1.611  0.979          0.952
-Mass balance (components) [additive] base_oil 15 1.544 1.849  0.979          0.933
-Mass balance (components) [additive]    blend  6 1.009 1.169  0.900          1.000
-Mass balance (components) [additive]      all 21 1.391 1.683  0.977          0.952
-                   Power law (KV100) base_oil 15 1.544 1.849  0.979          0.933
-                   Power law (KV100)    blend  6 7.131 7.754 -3.410          0.833
-                   Power law (KV100)      all 21 3.140 4.429  0.839          0.905
-                           SVR (RBF) base_oil 15 3.565 7.168  0.687          0.933
-                           SVR (RBF)    blend  6 3.874 4.016 -0.183          0.833
-                           SVR (RBF)      all 21 3.654 6.427  0.661          0.905
-                       Random Forest base_oil 15 4.272 9.241  0.480          0.867
-                       Random Forest    blend  6 4.395 5.057 -0.876          1.000
-                       Random Forest      all 21 4.307 8.265  0.439          0.905
+           Mass balance (components) base_oil 15 1.525 1.773  0.981          0.933
+           Mass balance (components)    blend 12 0.661 0.907  0.949          0.917
+           Mass balance (components)      all 27 1.141 1.453  0.979          0.926
+Mass balance (components) [additive] base_oil 15 1.525 1.773  0.981          0.933
+Mass balance (components) [additive]    blend 12 0.711 0.972  0.941          1.000
+Mass balance (components) [additive]      all 27 1.163 1.471  0.979          0.963
+                   Power law (KV100) base_oil 15 1.525 1.773  0.981          0.933
+                   Power law (KV100)    blend  9 6.732 7.187 -3.530          0.889
+                   Power law (KV100)      all 24 3.478 4.619  0.802          0.917
+                           SVR (RBF) base_oil 15 3.537 7.451  0.662          0.933
+                           SVR (RBF)    blend  9 3.114 3.541 -0.100          0.889
+                           SVR (RBF)      all 24 3.378 6.277  0.635          0.917
+                       Random Forest base_oil 15 4.405 9.142  0.491          0.867
+                       Random Forest    blend  9 3.136 4.004 -0.406          1.000
+                       Random Forest      all 24 3.929 7.632  0.460          0.917
 
 The power law is fitted on base oils only, so its blend rows are
-extrapolation (section 4). SVR/RF see di_pct and learn the blend offset
-from 6 rows. The mass balance is the power law on base oils, and on
-blends the component sum + DI excess (section 4b), with the excess
-refitted inside every bootstrap. Intervals are point-model spread +
-out-of-bag residuals, pooled separately for base oils and blends.
+extrapolation (section 4). SVR/RF see KV100, VI and di_pct only; three WO
+blends have no printed KV100/VI, so those engines are scored on 9 blends
+(n column). The mass balance is the power law on base oils, and on blends
+the component sum + package excess (section 4b), refitted inside every
+bootstrap. Intervals: point-model spread + out-of-bag residuals, pooled
+separately for base oils and blends.
 
 ========================================================================
 9. BHT SIMULATION (src/additives.py)

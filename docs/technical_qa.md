@@ -369,8 +369,31 @@ stand as written, with these updates:
   nothing else in the tables above.
 - The BHT results (Q2–Q3) are unchanged.
 
-Details: `model_report.md` §4.9 and §5.6, and `analysis/results/report.txt`
-section 4b.
+**Second update: work on the mass balance's limits.**
+
+- **Second DI level and more blends.** WO 2005/066314 Table IV (a scan,
+  read from the page images) adds six blends with TGA Noack. They use three
+  different DI packages, at 10.35, 13.4 and 11.3 wt%, and two blends carry a
+  10 wt% OCP VI improver. The excess per unit DI differs by about tenfold
+  between packages. So the "second DI level" these blends supply is really a
+  second and third *package*. The treat-rate question stays open.
+- **The model now fits the excess per package**, plus a VII term. Within a
+  known package: MAE 0.42 wt% (11 blends). For an unknown package: 1.8 wt%,
+  worst 3.7. Over all 27 oils in the bootstrap pipeline: 1.14 wt%, coverage
+  93 %.
+- **PAO datasheet verified** against the manufacturer's 2015 Synfluid
+  brochure: PAO 4 cSt 13.6 wt%, PAO 8 cSt 3.8 wt% (C10 grades). These are now
+  the default, replacing the distributor's 13.3 and 3.9.
+- **All-PAO misprint rechecked.** Table IX's heading and text say all-PAO,
+  and Table VIII's own text rules out a 31.83 % FT column. The all-PAO
+  reading is kept, and the other reading is run as a sensitivity: MAE 0.49 vs
+  0.42 wt%.
+- **Still open:** treat-rate scaling within one package, measured TGA Noack
+  for the PAOs and GTL 9.8, and the WO sample ID NGQ9998, which matches no
+  table.
+
+Details: `model_report.md` §2.1, §2.4, §4.9 and §5.6, and
+`analysis/results/report.txt` section 4b.
 
 ---
 

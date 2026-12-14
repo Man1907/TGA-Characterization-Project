@@ -38,7 +38,7 @@ from plotly.subplots import make_subplots
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src import curve_params as CP, io_tga, additives as A   # noqa: E402
-from src import blending as B                          # noqa: E402
+from src import blending as B, datasets as D           # noqa: E402
 from src.models import PowerLawKV                      # noqa: E402
 
 JET_OIL = ROOT / "data" / "jet_oil.xlsx"
@@ -85,7 +85,7 @@ def load_library():
 
 
 @st.cache_resource
-def get_ensemble(engine, exclude, w, excess_model="interaction", pao_source="power_law"):
+def get_ensemble(engine, exclude, w, excess_model="interaction", pao_source="datasheet"):
     tt, *_ = load_training("v2")
     train = tt[tt.sample_id != exclude] if exclude else tt
     return CP.bootstrap_ensemble(train.reset_index(drop=True), engine, w, n_boot=50,
@@ -148,6 +148,7 @@ raw_overlay = None
 kv_base = None
 beta_base = CP.ANCHOR_BETA
 is_ester_jet = False      # baseline is the untreated jet oil itself
+main_msg = st.empty()     # main-panel slot for errors raised in the sidebar
 
 with st.sidebar:
     st.header("1. Baseline curve")
@@ -160,39 +161,52 @@ with st.sidebar:
     predictive = mode.startswith(("Predict", "Leave"))
     if predictive:
         engine = st.selectbox("Model", CP.ENGINES, index=0,
-                              help="Leave-one-out over 21 oils, Noack MAE: mass balance "
-                                   "1.28 (0.63 on blends), power law 3.14, SVR 3.65, RF "
-                                   "4.31 wt%. On base "
-                                   "oils the mass balance IS the power law "
-                                   "(analysis/results/report.txt sections 4b and 8).")
+                              help="Leave-one-out over 27 oils (15 base oils, 12 "
+                                   "blends), Noack MAE: mass balance 1.14 (0.66 on "
+                                   "blends). The power law, SVR and RF need KV100, which "
+                                   "3 blends lack; on the other 24: power law 3.48, SVR "
+                                   "3.38, RF 3.93 wt%. On base oils the mass balance IS "
+                                   "the power law (analysis/results/report.txt "
+                                   "sections 4b and 8).")
         level = st.slider("Prediction interval (%)", 50, 95, 90, 5)
-        excess_model, pao_source = B.EXCESS_MODELS[0], "power_law"
+        excess_model, pao_source = B.EXCESS_MODELS[0], B.PAO_SOURCES[0]
         if engine == CP.MASS_BALANCE:
             with st.expander("Mass-balance settings"):
                 excess_model = st.radio(
                     "DI-package excess", B.EXCESS_MODELS, horizontal=True,
-                    help="interaction: excess = x_DI × (2.9 + 2.48 × base-oil Noack), "
-                         "so it grows with base-oil volatility (2 parameters; leave-one-"
-                         "blend-out MAE 0.56, worst 1.25 wt%). additive: excess = x_DI × "
-                         "22.8 wt% (1 parameter; MAE 1.00, worst 1.58 wt%). All six "
-                         "training blends carry the same 10.35 wt% DI, so neither form "
-                         "is tested at other DI levels.")
+                    help="Fitted separately for each DI package. interaction: package A "
+                         "(4+ blends) gets x_DI × (n0 + n1 × base-oil Noack), so its "
+                         "excess grows with base-oil volatility; packages with fewer "
+                         "blends get a constant. additive: a constant for every package. "
+                         "Leave-one-blend-out MAE 0.42 vs 0.63 wt%.")
                 pao_source = st.radio(
                     "PAO Noack from", B.PAO_SOURCES, horizontal=True,
                     format_func={"power_law": "power law at grade KV100",
-                                 "datasheet": "supplier datasheet"}.get,
-                    help="The patent gives no PAO Noack. Datasheet: Synfluid PAO 4 "
-                         "13.3, PAO 8 3.9 wt% (ASTM D5800); heavier grades use the "
-                         "power law either way.")
+                                 "datasheet": "manufacturer datasheet"}.get,
+                    help="The patents give no PAO Noack. Datasheet: Chevron Phillips "
+                         "Synfluid PAO 4 cSt 13.6, PAO 8 cSt 3.8 wt% (C10 grades, 2015 "
+                         "brochure); heavier grades use the power law either way.")
         eng_kw = dict(excess_model=excess_model, pao_source=pao_source)
 
     if mode.startswith("Predict"):
         kv_base = st.number_input("KV100 (cSt)", 1.5, 25.0, 12.54, 0.1)
         vi = st.number_input("Viscosity index", 80.0, 220.0, 172.0, 1.0)
         di = st.number_input("DI package (wt%)", 0.0, 20.0, 10.35, 0.05,
-                             help="Training data has only 0 (base oils) or 10.35 (blends).")
-        comps = ""
+                             help="Training blends carry 10.35 (package A), 13.4 (B) "
+                                  "or 11.3 wt% (C).")
+        comps, pkg, vii = "", "A", 0.0
         if engine == CP.MASS_BALANCE:
+            pkg_opts = list(D.DI_PACKAGES) + [B.UNKNOWN]
+            pkg = st.selectbox(
+                "DI package", pkg_opts, index=0,
+                format_func=lambda p: (f"{p}: {D.DI_PACKAGES[p]}" if p in D.DI_PACKAGES
+                                       else "Unknown / other package"),
+                help="The extra loss from the DI package differs about tenfold between "
+                     "the three packages in the training data. For an unknown package "
+                     "the mean of the three is used: leave-one-package-out MAE 1.8 wt%, "
+                     "worst 3.7.")
+            vii = st.number_input("OCP viscosity-index improver (wt%)", 0.0, 20.0, 0.0,
+                                  0.5, help="Only two training blends carry one (10 wt%).")
             st.markdown("**Composition** (wt% of the finished oil)")
             labels = dict(zip(LIB.key, LIB.name))
             labels["KV="] = "Other hydrocarbon base oil (give its KV100)"
@@ -214,16 +228,18 @@ with st.sidebar:
                     parts.append((key, wt))
             ppd = st.number_input("Pour-point depressant (wt%, non-volatile)", 0.0, 2.0,
                                   0.3, 0.05)
-            total = sum(w for _, w in parts) + di + ppd
+            total = sum(w for _, w in parts) + di + ppd + vii
             if abs(total - 100.0) > 0.05:
                 st.warning(f"Composition sums to {total:.2f} wt%, not 100.")
             if not parts:
                 st.warning("No components: falling back to the KV100 power law.")
-            if di > 0 and abs(di - 10.35) > 0.01:
-                st.info("Training blends all carry 10.35 wt% DI; the excess is scaled "
-                        "linearly to this DI level, which is untested.")
+            trained_di = {"A": 10.35, "B": 13.40, "C": 11.30}
+            if di > 0 and pkg in trained_di and abs(di - trained_di[pkg]) > 0.01:
+                st.info(f"Package {pkg} was only blended at {trained_di[pkg]} wt%; the "
+                        "excess is scaled linearly to this DI level, which is untested.")
             comps = B.to_str(parts)
-        feats = dict(kv100=kv_base, visc_index=vi, di_pct=di, components=comps)
+        feats = dict(kv100=kv_base, visc_index=vi, di_pct=di, components=comps,
+                     di_package=pkg, vii_pct=vii)
         lo_kv, hi_kv = tt.kv100.min(), tt.kv100.max()
         if not comps and not lo_kv <= kv_base <= hi_kv:
             st.warning(f"KV100 outside training range {lo_kv:.2f}–{hi_kv:.2f} cSt: "
@@ -237,22 +253,34 @@ with st.sidebar:
         row = tt[tt.name == pick].iloc[0]
         sid = row.sample_id
         st.caption(f"{row.oil_class}. Source: {row.source}.")
-        feats = row[CP.FEATURES + ["components"]].to_dict()
-        kv_base = float(row.kv100)
+        feats = row[CP.FEATURES + ["components", "di_package", "vii_pct"]].to_dict()
+        kv_base = float(row.kv100) if np.isfinite(row.kv100) else None
         measured_noack = float(row.noack_measured)
         mb_train = tt[tt.sample_id != sid]
         ens = get_ensemble(engine, sid, W_PRIOR, **eng_kw)
         st.info(f"Trained on {len(tt) - 1} rows without this oil.")
+        if row.di_package and not (mb_train.di_package == row.di_package).any():
+            st.info(f"This is the only blend with DI package {row.di_package}: held out, "
+                    "the package counts as unknown.")
 
     if predictive:
         if not engine.startswith(("Mass", "SVR", "Random")) and feats["di_pct"] > 0:
             st.warning("The power law is fitted on base oils and under-predicts "
                        "every DI blend (~7 wt% low in leave-one-out). Use the mass "
                        "balance for blends.")
+        if engine != CP.MASS_BALANCE and not np.isfinite(
+                np.asarray([feats["kv100"], feats["visc_index"]], float)).all():
+            main_msg.error("The patent prints no KV100/VI for this blend, so this model "
+                           "cannot predict it. Choose the mass balance (Model, in the "
+                           "sidebar), which needs only the composition.")
+            st.stop()
         if engine == CP.MASS_BALANCE and feats.get("components"):
             bo = mb_train[mb_train.di_pct == 0]
             pl_t = PowerLawKV().fit(bo[["kv100"]], bo.noack_measured)
             mb = B.MassBalance(excess_model, pao_source).fit(mb_train, pl_t)
+            pkg_ = feats["di_package"] or "A"
+            if pkg_ not in mb.packages():
+                pkg_ = B.UNKNOWN
             rows_ = []
             for k_, w_ in B.parse(feats["components"]):
                 n_, o_ = B.component_noack(k_, pl_t, pao_source)
@@ -260,11 +288,20 @@ with st.sidebar:
                     k_, f"Hydrocarbon base oil, KV100 {k_[3:]} cSt"), wt_pct=w_,
                     noack_wt_pct=n_, noack_from=o_, contribution=w_ / 100 * n_))
             S_, S_base_ = B.base_sum(B.parse(feats["components"]), pl_t, pao_source)
-            rows_.append(dict(component=f"DI-package excess ({mb.describe()})",
+            f_ = mb._f(pkg_, S_base_)
+            rows_.append(dict(component=f"DI package {pkg_} excess (x_DI × {f_:.1f})",
                               wt_pct=feats["di_pct"], noack_wt_pct=np.nan,
-                              noack_from="fitted on training blends",
-                              contribution=mb.excess(S_base_, feats["di_pct"])))
+                              noack_from=("mean of the fitted packages" if pkg_ == B.UNKNOWN
+                                          else "fitted on training blends"),
+                              contribution=feats["di_pct"] / 100 * f_))
+            if feats["vii_pct"]:
+                n_vii = mb._coef("VII", "n_vii") or 0.0
+                rows_.append(dict(component=f"OCP VI improver (x_VII × {n_vii:.1f})",
+                                  wt_pct=feats["vii_pct"], noack_wt_pct=n_vii,
+                                  noack_from="fitted on 2 training blends",
+                                  contribution=feats["vii_pct"] / 100 * n_vii))
             mb_breakdown = pd.DataFrame(rows_)
+            st.caption(f"Fitted excess: {mb.describe()}")
         tm, _, band = CP.predict_interval(ens, feats, level)
         base_params = np.array([tm, W_PRIOR, 0.0, 45.0, 0.0])
     elif mode.startswith("Measured"):
@@ -480,8 +517,8 @@ with st.expander("Training data and assumptions"):
         "250 °C on a 10 °C/min ramp is an approximation.\n"
         f"- Heating-rate shift {BETA_COEF:.1f} °C per ln β; KV100 exponent "
         f"{PL_EXP:.2f} (base oils).")
-    st.dataframe(tt[["name", "oil_class", "kv100", "visc_index", "di_pct",
-                     "noack_measured", "T_main", "components", "source"]].round(3),
+    st.dataframe(tt[["name", "oil_class", "kv100", "visc_index", "di_pct", "di_package",
+                     "vii_pct", "noack_measured", "T_main", "components", "source"]].round(3),
                  hide_index=True)
     st.markdown("**Mass-balance component library**")
     st.dataframe(LIB.round(3), hide_index=True)

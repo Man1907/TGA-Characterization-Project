@@ -45,6 +45,29 @@ _BLENDS = [
  ("allFTBO-0W20",     7.090,167, 8.86,"FT-4B/8B",89.35,"none", 0.00,10.35,0.3),
 ]
 
+# WO 2005/066314 A1 Table IV (scanned; read from the page images, pp. 48-50).
+# TGA Noack of seven engine oils; Example 7 has none and is left out. Blend
+# KV100/VI are printed only for Examples 6, 11, 12 (NaN otherwise). Three
+# different commercial DI packages: "PCMO DI Pkg. #1" at 10.35 wt% (taken to
+# be the US7476645 package, same treat rate and PPD), #2 at 13.4, #3 at 11.3.
+# Compositions are in src/blending.py.
+BLEND_COLS_WO = ["sample_id","kv100","visc_index","noack_wt_pct","di_pct",
+                 "di_package","vii_pct","ppd_pct"]
+_BLENDS_WO = [
+ ("WO066314-Ex6",  6.366, 165, 11.00, 13.40, "B",  0.0, 0.3),
+ ("WO066314-Ex8",  np.nan, np.nan, 3.1, 11.30, "C",  0.0, 0.0),
+ ("WO066314-Ex9",  np.nan, np.nan, 2.9, 11.30, "C",  0.0, 0.0),
+ ("WO066314-Ex10", np.nan, np.nan, 2.0, 11.30, "C",  0.0, 0.0),
+ ("WO066314-Ex11", 17.05, 157, 6.24, 10.35, "A", 10.0, 0.2),
+ ("WO066314-Ex12", 19.07, 149, 6.31, 10.35, "A", 10.0, 0.2),
+]
+DI_PACKAGES = {
+ "A": "Unnamed 'standard passenger car' DI package, 10.35 wt% (US 7,476,645; "
+      "taken to be WO 2005/066314 'PCMO DI Pkg. #1', also 10.35 wt%)",
+ "B": "WO 2005/066314 'PCMO DI Pkg. #2', 13.4 wt%",
+ "C": "WO 2005/066314 'PCMO DI Pkg. #3', 11.3 wt%",
+}
+
 # Al-Bayaty 2015 Table 1: residual fraction vs temperature (K), 5 heating rates.
 _BETA  = np.array([5.,10.,20.,30.,40.])
 _RESID = np.array([.1,.2,.3,.4,.5,.6,.7,.8,.9])
@@ -97,7 +120,25 @@ NAMES = {
                        "Fully synthetic passenger-car engine oil, SAE 5W-30"),
  "allFTBO-0W20":      ("0W-20 all-GTL engine oil: GTL 4 + GTL 8",
                        "Fully synthetic passenger-car engine oil, SAE 0W-20"),
+ "WO066314-Ex6":  ("0W-20 all-GTL engine oil: GTL 4.4 (DI package B)",
+                   "Fully synthetic passenger-car engine oil, SAE 0W-20"),
+ "WO066314-Ex8":  ("5W-20 all-GTL engine oil: GTL 6.3 (DI package C)",
+                   "Fully synthetic passenger-car engine oil, SAE 5W-20"),
+ "WO066314-Ex9":  ("5W-30 all-GTL engine oil: GTL 6.3 + GTL 9.8 (DI package C)",
+                   "Fully synthetic passenger-car engine oil, SAE 5W-30"),
+ "WO066314-Ex10": ("10W-30 all-GTL engine oil: GTL 6.3 + GTL 9.8 (DI package C)",
+                   "Fully synthetic passenger-car engine oil, SAE 10W-30"),
+ "WO066314-Ex11": ("10W-50 engine oil: GTL 6.3 + Group II 600R + OCP VI improver",
+                   "Part-synthetic passenger-car engine oil, SAE 10W-50"),
+ "WO066314-Ex12": ("15W-50 engine oil: GTL 6.3 + Group II 600R + OCP VI improver",
+                   "Part-synthetic passenger-car engine oil, SAE 15W-50"),
 }
+# WO066314 Table IV names its base oils by that application's example
+# numbers and Chevron sample IDs. "Example 2" is NGQ9608 (KV100 4.415, VI 147
+# in Table IV), which is US7282134 Example 6 (FT-4B), not WO Table II's
+# Example 2 (PGQ1118). "Example 5" is NGQ9988 = US7282134 Example 11.
+# "Example 4" carries the ID NGQ9998, which appears in no table; WO Table III's
+# Example 4 is NGQ9941 = US7282134 Example 10 (Noack 2.8), used here.
 # FT4A-PAO8: US7476645 Table VIII column 1 prints "FT-4A 31.83 / PAO-8 57.52",
 # but every property (KV100 7.555, VI 145, Noack 7.19, CCS 5534, MRV 11,768)
 # repeats Table IX's all-PAO 0W-20, which is PAO-4 31.83 + PAO-8 57.52. The
@@ -118,8 +159,14 @@ def base_oils(with_noack_only=False):
 
 
 def blends():
+    """US7476645 Tables VII-IX (DI package A, no VI improver)."""
     return _with_names(pd.DataFrame(_BLENDS, columns=["sample_id","kv100","visc_index",
         "noack_wt_pct","comp_a","wt_a","comp_b","wt_b","di_pct","ppd_pct"]))
+
+
+def blends_wo066314():
+    """WO 2005/066314 A1 Table IV, the six oils with a TGA Noack."""
+    return _with_names(pd.DataFrame(_BLENDS_WO, columns=BLEND_COLS_WO))
 
 
 # Raw-curve oils. KV100 is not used anywhere: the workbook does not say which
