@@ -33,6 +33,7 @@ src/                    shared library
   datasets.py           all data, readable names, every row traced to its source
   curve_params.py       sigmoid curve model, raw-curve fits, Noack anchoring, ensembles
   additives.py          BHT simulation from the measured base / +1% BHT pair
+  blending.py           blend mass balance: component Noack sum + DI-package excess
   models.py             power-law baseline, ridge, GPR, gradient boosting
   evaluate.py           leave-one-out validation
   curves.py             smoothing, DTG, scalar extraction, protection curve
@@ -69,12 +70,19 @@ No composition-based ML model beats it.
 
 **Finished oils break that law** (every blend under-predicted, mean −7.16 wt%).
 Weighting each component's own Noack by its mass fraction explains 59–85 %
-of each blend's Noack; the rest is a consistently positive 1.0–3.6 wt%,
-mean 2.36, attributed to the DI package.
+of each blend's Noack; the rest is a consistently positive 1.0–3.6 wt% that
+grows with base-oil volatility. The **mass-balance engine** (`src/blending.py`)
+adds a non-negative DI-package excess, x_DI × (2.9 + 2.48 × base-oil Noack),
+and predicts held-out blends to MAE 0.56 wt% (leave-one-blend-out; SVR 3.87,
+power law 7.13). All six blends carry 10.35 wt% DI, so other treat rates
+are extrapolation.
 
 **Whole-curve simulator.** Each oil's single Noack anchors one curve parameter;
-the curve shape comes from measured curves. 90 % prediction intervals cover
-90.5 % of held-out oils.
+the curve shape comes from measured curves. Leave-one-out over all 21 oils:
+mass balance MAE 1.28 wt%, 90 % intervals cover 95 % of held-out oils. The
+app's "Predict from datasheet" mode takes a blend composition (any measured
+base oil, PAO 4–100, or a base oil given by KV100) and shows each
+component's contribution.
 
 **Kinetics.** KAS 112 kJ/mol, FWO 116 kJ/mol, ±6 % over conversion. Via the
 Kissinger relation this predicts a peak shift of 24–25 °C per ln(heating
@@ -88,8 +96,10 @@ change Noack. Doses other than 1% depend on an assumed dose response.
 
 ## Next data worth having
 
-1. **TGA Noack of the DI package and of a high-naphthene Group III oil**
-   (US 7,282,134 Comparative Examples 20–21 have no Noack).
+1. **TGA Noack of the DI package, of one blend at a second DI treat rate,
+   and of a high-naphthene Group III oil** (US 7,282,134 Comparative
+   Examples 20–21 have no Noack). The first two split the mass-balance
+   excess into its constant and volatility-proportional parts.
 2. **BHT at 0.25, 0.5 and 2 %**, and a hydrocarbon oil with and without BHT,
    with the purge gas recorded.
 3. **WO 2005/066314 A1** (finished lubricants): the available PDF is a scan

@@ -51,17 +51,55 @@ bias -7.16 wt% -- the law under-predicts every blend.
 A blend's viscosity is a weighted average; its volatility is set by
 the lightest component. One number cannot carry both.
 
-mass balance: each component at its own Noack, mass-weighted
-                                                         name  measured  base_oil_sum  excess  share_explained
-     0W-20 synthetic engine oil: GTL 4 + PAO 40 (Durasyn 174)     14.36         10.72    3.64             0.75
-10W-30 synthetic engine oil: GTL 8 + PAO 100 (Mobil SHF-1003)      3.65          2.14    1.51             0.59
-   0W-20 all-PAO engine oil: PAO 4 + PAO 8 (Chevron Phillips)      7.19          6.14    1.05             0.85
-0W-20 synthetic engine oil: GTL 4 + PAO 25 (Chevron Phillips)     13.77         10.22    3.55             0.74
- 5W-30 synthetic engine oil: GTL 4 + PAO 100 (Mobil SHF-1003)      9.60          7.20    2.40             0.75
-                      0W-20 all-GTL engine oil: GTL 4 + GTL 8      8.86          6.82    2.04             0.77
+========================================================================
+4b. BLEND MASS BALANCE (src/blending.py)
+========================================================================
+component Noack (wt%) in brackets; FT oils measured, PAOs from the
+base-oil power law at nominal KV100 (the patent gives no PAO Noack):
+  0W20-FT4A-PAO40    73.36% US7476645-FT-4A (14.60) + 15.99% PAO-40 (0.03)
+  10W30-FT8B-PAO100  78.5% US7282134-Ex15 (2.72) + 10.85% PAO-100 (0.00)
+  FT4A-PAO8          31.83% PAO-4 (14.97) + 57.52% PAO-8 (2.39)
+  FT4A-PAO25         69.87% US7476645-FT-4A (14.60) + 19.47% PAO-25 (0.12)
+  FT4B-PAO100        66.15% US7282134-Ex6 (10.89) + 23.2% PAO-100 (0.00)
+  allFTBO-0W20       53.74% US7282134-Ex6 (10.89) + 35.61% US7282134-Ex15 (2.72)
 
-base oils alone explain 59%-85% of blend Noack; the excess is always positive, mean 2.36 wt%,
-MAE 0.83 wt% around that mean -- a starting model for the blend-feature milestone.
+        sample_id  measured  component_sum  excess  share_explained
+  0W20-FT4A-PAO40     14.36          10.72    3.64             0.75
+10W30-FT8B-PAO100      3.65           2.14    1.51             0.59
+        FT4A-PAO8      7.19           6.14    1.05             0.85
+       FT4A-PAO25     13.77          10.22    3.55             0.74
+      FT4B-PAO100      9.60           7.20    2.40             0.75
+     allFTBO-0W20      8.86           6.82    2.04             0.77
+
+components explain 59%-85% of blend Noack; the excess is always positive,
+mean 2.36 wt% for 10.35 wt% DI package.
+fitted on all 6, interaction: excess = x_DI * (2.9 + 2.477 * S_base)
+fitted on all 6, additive   : excess = x_DI * 22.8 wt%
+
+leave-one-blend-out (Noack wt%), both excess forms x both PAO sources:
+excess_model pao_source  n   mae  rmse   bias  max_abs
+    additive  datasheet  6 1.064 1.256  0.000    1.915
+    additive  power_law  6 0.997 1.159  0.000    1.580
+ interaction  datasheet  6 0.668 0.843 -0.054    1.670
+ interaction  power_law  6 0.557 0.682 -0.055    1.248
+
+per-blend error (predicted - measured):
+excess_model       additive           interaction          
+pao_source        datasheet power_law   datasheet power_law
+sample_id                                                  
+0W20-FT4A-PAO40       -1.60     -1.54       -0.59     -0.47
+10W30-FT8B-PAO100      0.95      1.02       -0.86     -0.84
+FT4A-PAO25            -1.48     -1.42       -0.60     -0.49
+FT4A-PAO8              1.91      1.58        1.67      1.25
+FT4B-PAO100           -0.10     -0.04       -0.12     -0.04
+allFTBO-0W20           0.32      0.39        0.17      0.26
+
+'interaction' (the default) beats 'additive' here: MAE 0.56 vs 1.00, worst blend 1.25 vs 1.58 wt%.
+Both are fitted by non-negative least squares (excess >= 0). Caveat: all
+six blends carry the same 10.35 wt% DI, so the x_DI scaling of either
+form is assumed, and the interaction form spends 2 parameters on 6 blends.
+PAO datasheet values (Synfluid PAO 4: 13.3, PAO 8: 3.9 wt%, ASTM D5800)
+give MAE 0.67 vs 0.56 with the power law; they move only the all-PAO blend.
 
 ========================================================================
 5. WHAT THE GP USED
@@ -125,20 +163,29 @@ anchor self-check: max |implied - measured Noack| = 9.70e-08 wt%  OK
 
 leave-one-out over all anchored rows; T_main prediction converted to Noack;
 90% interval = 50 bootstraps + out-of-bag residuals:
-           engine     rows  n   mae  rmse     r2  ci90_coverage
-Power law (KV100) base_oil 15 1.544 1.849  0.979          0.933
-Power law (KV100)    blend  6 7.131 7.754 -3.410          0.833
-Power law (KV100)      all 21 3.140 4.429  0.839          0.905
-        SVR (RBF) base_oil 15 3.565 7.168  0.687          0.933
-        SVR (RBF)    blend  6 3.874 4.016 -0.183          1.000
-        SVR (RBF)      all 21 3.654 6.427  0.661          0.952
-    Random Forest base_oil 15 4.272 9.241  0.480          0.867
-    Random Forest    blend  6 4.395 5.057 -0.876          1.000
-    Random Forest      all 21 4.307 8.265  0.439          0.905
+                              engine     rows  n   mae  rmse     r2  ci90_coverage
+           Mass balance (components) base_oil 15 1.544 1.849  0.979          0.933
+           Mass balance (components)    blend  6 0.634 0.738  0.960          1.000
+           Mass balance (components)      all 21 1.284 1.611  0.979          0.952
+Mass balance (components) [additive] base_oil 15 1.544 1.849  0.979          0.933
+Mass balance (components) [additive]    blend  6 1.009 1.169  0.900          1.000
+Mass balance (components) [additive]      all 21 1.391 1.683  0.977          0.952
+                   Power law (KV100) base_oil 15 1.544 1.849  0.979          0.933
+                   Power law (KV100)    blend  6 7.131 7.754 -3.410          0.833
+                   Power law (KV100)      all 21 3.140 4.429  0.839          0.905
+                           SVR (RBF) base_oil 15 3.565 7.168  0.687          0.933
+                           SVR (RBF)    blend  6 3.874 4.016 -0.183          0.833
+                           SVR (RBF)      all 21 3.654 6.427  0.661          0.905
+                       Random Forest base_oil 15 4.272 9.241  0.480          0.867
+                       Random Forest    blend  6 4.395 5.057 -0.876          1.000
+                       Random Forest      all 21 4.307 8.265  0.439          0.905
 
 The power law is fitted on base oils only, so its blend rows are
 extrapolation (section 4). SVR/RF see di_pct and learn the blend offset
-from 6 rows. Intervals are point-model spread + out-of-bag residuals.
+from 6 rows. The mass balance is the power law on base oils, and on
+blends the component sum + DI excess (section 4b), with the excess
+refitted inside every bootstrap. Intervals are point-model spread +
+out-of-bag residuals, pooled separately for base oils and blends.
 
 ========================================================================
 9. BHT SIMULATION (src/additives.py)
@@ -192,7 +239,8 @@ dose model, which one measured dose cannot pick.
 OUTPUT
 ========================================================================
 C:\TGA_Char\TGA-Characterization-Project\analysis\results/metrics.csv, kinetics_ea.csv, report.txt,
-C:\TGA_Char\TGA-Characterization-Project\analysis\results/curve_training_table.csv, reference_curve_fits.csv, curve_model_loo.csv, bht_dose_table.csv
+C:\TGA_Char\TGA-Characterization-Project\analysis\results/curve_training_table.csv, reference_curve_fits.csv, curve_model_loo.csv, bht_dose_table.csv,
+C:\TGA_Char\TGA-Characterization-Project\analysis\results/blend_mass_balance.csv, blend_mass_balance_loo.csv
   C:\TGA_Char\TGA-Characterization-Project\analysis\figures\1_parity.png
   C:\TGA_Char\TGA-Characterization-Project\analysis\figures\2_power_law.png
   C:\TGA_Char\TGA-Characterization-Project\analysis\figures\3_blend_extrapolation.png

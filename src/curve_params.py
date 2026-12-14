@@ -28,7 +28,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVR
 
-from . import datasets as D
+from . import datasets as D, blending as B
 from .models import PowerLawKV
 
 T_NOACK = 250.0
@@ -196,6 +196,10 @@ def training_table(w_main=None):
                   kv100=r.kv100, visc_index=r.visc_index, di_pct=r.di_pct,
                   noack_measured=r.noack_wt_pct) for r in bl.itertuples()]
     df = pd.DataFrame(rows)
+    # Composition, used only by the mass-balance engine. Empty for base oils:
+    # a base oil "made of itself" would hand the engine its own target.
+    df["components"] = df.sample_id.map(
+        lambda s: B.to_str(B.COMPOSITION[s]) if s in B.COMPOSITION else "")
     df["curve_origin"] = "noack_anchored"
     df["heating_rate"] = ANCHOR_BETA
     df["T_main"] = [anchor_t_main(n, w_main) for n in df.noack_measured]
@@ -205,7 +209,8 @@ def training_table(w_main=None):
 
 
 # ----------------------------------------------------------- predictive models
-ENGINES = ("Power law (KV100)", "SVR (RBF)", "Random Forest")
+MASS_BALANCE = "Mass balance (components)"
+ENGINES = (MASS_BALANCE, "Power law (KV100)", "SVR (RBF)", "Random Forest")
 
 
 def _engine(name, seed=0):
@@ -218,63 +223,109 @@ def _engine(name, seed=0):
     raise ValueError(name)
 
 
+def _components(X):
+    c = X["components"] if "components" in X else pd.Series("", index=X.index)
+    return c.fillna("").astype(str)
+
+
+def _kind(X):
+    """'blend' for rows with an additive package or a composition, else 'base'."""
+    X = pd.DataFrame(X)
+    return np.where((X.di_pct.to_numpy(float) > 0) | (_components(X).str.len() > 0).to_numpy(),
+                    "blend", "base")
+
+
 class TMainModel:
     """Predicts T_main of the anchored shape.
 
-    The power law works in Noack space (its natural form) and converts to
-    T_main through the anchor; SVR and RF regress T_main on FEATURES directly.
+    The power law and the mass balance work in Noack space (their natural
+    form) and convert to T_main through the anchor; SVR and RF regress T_main
+    on FEATURES directly.
+
+    Mass balance: base oils (no composition) go through the power law; a row
+    with a composition is the component sum plus the DI excess, both fitted
+    inside this model (src/blending.py). The power law used for unmeasured
+    components is the one fitted here, so its bootstrap spread carries over.
     """
-    def __init__(self, engine, w_main, seed=0):
+    def __init__(self, engine, w_main, seed=0, excess_model="interaction",
+                 pao_source="power_law"):
         self.engine, self.w_main, self.seed = engine, w_main, seed
+        self.excess_model, self.pao_source = excess_model, pao_source
 
     def fit(self, df):
-        if self.engine == "Power law (KV100)":
+        if self.engine in ("Power law (KV100)", MASS_BALANCE):
             # The law describes base oils; DI blends sit off it (report sec. 4),
             # so it is fitted on base oils only and is biased low on blends.
             bo = df[df.di_pct == 0]
             self.m_ = PowerLawKV().fit(bo[["kv100"]], bo.noack_measured)
+            if self.engine == MASS_BALANCE:
+                self.mb_ = B.MassBalance(self.excess_model, self.pao_source).fit(
+                    df.assign(components=_components(df)), self.m_)
         else:
             self.m_ = clone(_engine(self.engine, self.seed)).fit(
                 df[FEATURES].to_numpy(float), df.T_main.to_numpy(float))
         return self
 
+    def predict_noack(self, X):
+        """Noack (wt%) for the Noack-space engines."""
+        X = pd.DataFrame(X)
+        n = self.m_.predict(X[["kv100"]]).astype(float)
+        if self.engine == MASS_BALANCE:
+            comps = _components(X).to_numpy()
+            for i, c in enumerate(comps):
+                if c:
+                    n[i] = self.mb_.predict(c, float(X.di_pct.iloc[i]))
+        return n
+
     def predict(self, X):
         X = pd.DataFrame(X)
-        if self.engine == "Power law (KV100)":
-            return np.array([anchor_t_main(n, self.w_main)
-                             for n in self.m_.predict(X[["kv100"]])])
+        if self.engine in ("Power law (KV100)", MASS_BALANCE):
+            return np.array([anchor_t_main(float(np.clip(n, 1e-3, 99.9)), self.w_main)
+                             for n in self.predict_noack(X)])
         return self.m_.predict(X[FEATURES].to_numpy(float))
 
 
-def bootstrap_ensemble(df, engine, w_main, n_boot=50, seed=200):
-    """Bootstrap models plus pooled out-of-bag residuals in T_main space.
+def bootstrap_ensemble(df, engine, w_main, n_boot=50, seed=200, **engine_kw):
+    """Bootstrap models plus out-of-bag residuals in T_main space.
 
     Parameter spread alone ignores the scatter of individual oils around any
     model, so a band from it would be far too narrow. Adding a residual drawn
-    from the out-of-bag pool turns it into a prediction interval.
+    from the out-of-bag pool turns it into a prediction interval. Residuals
+    are pooled separately for base oils and blends: their errors differ by a
+    factor of several, and one pool would mis-size both bands.
     """
     rng = np.random.default_rng(seed)
-    models, resid = [], []
+    models, resid = [], {"base": [], "blend": []}
     n = len(df)
+    kind = _kind(df)
     for b in range(n_boot):
         idx = rng.integers(0, n, n)
         oob = np.setdiff1d(np.arange(n), idx)
-        m = TMainModel(engine, w_main, seed=b).fit(df.iloc[idx])
+        m = TMainModel(engine, w_main, seed=b, **engine_kw).fit(df.iloc[idx])
         models.append(m)
         if len(oob):
             o = df.iloc[oob]
-            resid.extend(o.T_main.to_numpy() - m.predict(o[FEATURES]))
-    return dict(models=models, resid=np.asarray(resid), w_main=w_main, engine=engine)
+            r = o.T_main.to_numpy() - m.predict(o)
+            for k in resid:
+                resid[k].extend(r[kind[oob] == k])
+    resid = {k: np.asarray(v) for k, v in resid.items()}
+    return dict(models=models, resid=resid, w_main=w_main, engine=engine)
 
 
 def predict_interval(ens, features, level=90.0, seed=0):
-    """Point T_main (mean of bootstrap models) and T_main draws for the band."""
-    X = pd.DataFrame([features])[FEATURES]
+    """Point T_main (mean of bootstrap models) and T_main draws for the band.
+
+    features: mapping with FEATURES and, for the mass balance, 'components'.
+    """
+    X = pd.DataFrame([dict(features)])
     pts = np.array([m.predict(X)[0] for m in ens["models"]])
     rng = np.random.default_rng(seed)
     draws = np.repeat(pts, 20)
-    if len(ens["resid"]):
-        draws = draws + rng.choice(ens["resid"], len(draws))
+    pool = ens["resid"][_kind(X)[0]]
+    if len(pool) == 0:
+        pool = np.concatenate(list(ens["resid"].values()))
+    if len(pool):
+        draws = draws + rng.choice(pool, len(draws))
     a = (100.0 - level) / 2.0
     return float(pts.mean()), draws, (float(np.percentile(draws, a)),
                                       float(np.percentile(draws, 100 - a)))

@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT))
 
 from src import datasets as D, evaluate as E, figures as F, kinetics as K
 from src import curves as C, models as M, curve_params as CP, additives as A
+from src import blending as B
 
 pd.set_option("display.width", 200)
 LINE = "=" * 72
@@ -98,16 +99,11 @@ def main():
         say(f"bias {bl.error.mean():+.2f} wt% -- the law under-predicts every blend.", fh)
         say("A blend's viscosity is a weighted average; its volatility is set by", fh)
         say("the lightest component. One number cannot carry both.", fh)
-        say("\nmass balance: each component at its own Noack, mass-weighted", fh)
-        mb = blend_mass_balance(pl)
-        say(mb.round(2).to_string(index=False), fh)
-        say(f"\nbase oils alone explain {mb.share_explained.min():.0%}-"
-            f"{mb.share_explained.max():.0%} of blend Noack; the excess is always "
-            f"positive, mean {mb.excess.mean():.2f} wt%,", fh)
-        say(f"MAE {np.mean(np.abs(mb.excess - mb.excess.mean())):.2f} wt% around that "
-            f"mean -- a starting model for the blend-feature milestone.", fh)
-        mb.to_csv(Path(a.outdir) / "blend_mass_balance.csv", index=False)
         figs.append(F.blend_extrapolation(bl, a.figdir))
+
+        # ---------------------------------------------------------- 4b
+        section("4b. BLEND MASS BALANCE (src/blending.py)", fh)
+        mass_balance_section(a, pl, fh)
 
         # ---------------------------------------------------------- 5
         section("5. WHAT THE GP USED", fh)
@@ -166,39 +162,49 @@ def main():
         section("OUTPUT", fh)
         say(f"{a.outdir}/metrics.csv, kinetics_ea.csv, report.txt,", fh)
         say(f"{a.outdir}/curve_training_table.csv, reference_curve_fits.csv, "
-            f"curve_model_loo.csv, bht_dose_table.csv", fh)
+            f"curve_model_loo.csv, bht_dose_table.csv,", fh)
+        say(f"{a.outdir}/blend_mass_balance.csv, blend_mass_balance_loo.csv", fh)
         for p in figs:
             say(f"  {p}", fh)
 
 
-def blend_mass_balance(pl):
-    """Linear mixing of component volatilities, US7476645 Tables VII-IX.
+def mass_balance_section(a, pl, fh):
+    """Component sum + DI excess, US7476645 Tables VII-IX; leave-one-blend-out."""
+    mb = B.breakdown(pl)
+    say("component Noack (wt%) in brackets; FT oils measured, PAOs from the", fh)
+    say("base-oil power law at nominal KV100 (the patent gives no PAO Noack):", fh)
+    for r in mb.itertuples():
+        say(f"  {r.sample_id:18s} {r.components}", fh)
+    say("", fh)
+    say(mb[["sample_id", "measured", "component_sum", "excess", "share_explained"]]
+        .round(2).to_string(index=False), fh)
+    say(f"\ncomponents explain {mb.share_explained.min():.0%}-"
+        f"{mb.share_explained.max():.0%} of blend Noack; the excess is always positive,", fh)
+    say(f"mean {mb.excess.mean():.2f} wt% for 10.35 wt% DI package.", fh)
+    mb.to_csv(Path(a.outdir) / "blend_mass_balance.csv", index=False)
 
-    FT base oils use their own measured Noack (Table VI); PAOs, which have no
-    Noack in the patent, use the GTL power law at their nominal KV100 -- an
-    approximation for PAO-4 and PAO-8, negligible for PAO-25 and heavier. The
-    excess over this sum is what the DI package (10.35 wt%), PPD (0.3 wt%) and
-    any non-ideal co-evaporation add.
-    """
-    meas = {"FT-4A": 14.60, "FT-4B": 10.89, "FT-8B": 2.72}
-    kv = {"PAO-4": 4.0, "PAO-8": 8.0, "PAO-25": 25.0, "PAO-40": 40.0, "PAO-100": 100.0}
-    nk = lambda c: meas[c] if c in meas else float(
-        pl.predict(pd.DataFrame({"kv100": [kv[c]]}))[0])
-    comps = {  # sample_id -> [(component, wt%)], from the patent tables
-        "0W20-FT4A-PAO40":   [("FT-4A", 73.36), ("PAO-40", 15.99)],
-        "10W30-FT8B-PAO100": [("FT-8B", 78.50), ("PAO-100", 10.85)],
-        "FT4A-PAO8":         [("PAO-4", 31.83), ("PAO-8", 57.52)],   # = Table IX all-PAO
-        "FT4A-PAO25":        [("FT-4A", 69.87), ("PAO-25", 19.47)],
-        "FT4B-PAO100":       [("FT-4B", 66.15), ("PAO-100", 23.20)],
-        "allFTBO-0W20":      [("FT-4B", 53.74), ("FT-8B", 35.61)],
-    }
-    rows = []
-    for r in D.blends().itertuples():
-        base = sum(w / 100 * nk(c) for c, w in comps[r.sample_id])
-        rows.append(dict(name=r.name, measured=r.noack_wt_pct, base_oil_sum=base,
-                         excess=r.noack_wt_pct - base,
-                         share_explained=base / r.noack_wt_pct))
-    return pd.DataFrame(rows)
+    for em in B.EXCESS_MODELS:
+        m = B.MassBalance(em).fit(B.blend_rows(), pl)
+        say(f"fitted on all 6, {em:11s}: {m.describe()}", fh)
+
+    summ, per = B.loo(pl)
+    say("\nleave-one-blend-out (Noack wt%), both excess forms x both PAO sources:", fh)
+    say(summ.round(3).to_string(index=False), fh)
+    say("\nper-blend error (predicted - measured):", fh)
+    say(per.pivot_table(index="sample_id", columns=["excess_model", "pao_source"],
+                        values="error").round(2).to_string(), fh)
+    per.to_csv(Path(a.outdir) / "blend_mass_balance_loo.csv", index=False)
+    g = summ.set_index(["excess_model", "pao_source"])
+    i_, a_ = g.loc[("interaction", "power_law")], g.loc[("additive", "power_law")]
+    say(f"\n'interaction' (the default) beats 'additive' here: MAE {i_.mae:.2f} vs "
+        f"{a_.mae:.2f}, worst blend {i_.max_abs:.2f} vs {a_.max_abs:.2f} wt%.", fh)
+    say("Both are fitted by non-negative least squares (excess >= 0). Caveat: all", fh)
+    say("six blends carry the same 10.35 wt% DI, so the x_DI scaling of either", fh)
+    say("form is assumed, and the interaction form spends 2 parameters on 6 blends.", fh)
+    d_ = g.loc[("interaction", "datasheet")]
+    say(f"PAO datasheet values (Synfluid PAO 4: 13.3, PAO 8: 3.9 wt%, ASTM D5800)", fh)
+    say(f"give MAE {d_.mae:.2f} vs {i_.mae:.2f} with the power law; they move only "
+        f"the all-PAO blend.", fh)
 
 
 def curve_section(a, fh):
@@ -226,21 +232,25 @@ def curve_section(a, fh):
     say("\nleave-one-out over all anchored rows; T_main prediction converted to "
         "Noack;\n90% interval = 50 bootstraps + out-of-bag residuals:", fh)
     rows, per = [], []
-    for eng in CP.ENGINES:
+    variants = [(e, {}) for e in CP.ENGINES]
+    variants.insert(1, (CP.MASS_BALANCE + " [additive]", dict(excess_model="additive")))
+    for label, kw in variants:
+        eng = CP.MASS_BALANCE if label.startswith(CP.MASS_BALANCE) else label
         pred, lo, hi = np.empty(len(tt)), np.empty(len(tt)), np.empty(len(tt))
         for i in range(len(tt)):
             tr = tt.drop(index=tt.index[i])
-            ens = CP.bootstrap_ensemble(tr, eng, w, n_boot=50, seed=a.seed + 200)
-            tm, _, (tlo, thi) = CP.predict_interval(ens, tt.iloc[i][CP.FEATURES])
+            ens = CP.bootstrap_ensemble(tr, eng, w, n_boot=50, seed=a.seed + 200, **kw)
+            tm, _, (tlo, thi) = CP.predict_interval(
+                ens, tt.iloc[i][CP.FEATURES + ["components"]])
             pred[i] = CP.noack_of([tm, w, 0, 45, 0])
             lo[i], hi[i] = CP.noack_of([thi, w, 0, 45, 0]), CP.noack_of([tlo, w, 0, 45, 0])
         y = tt.noack_measured.to_numpy()
         cover = (y >= lo) & (y <= hi)
         for kind in ("base_oil", "blend", "all"):
             s = np.ones(len(tt), bool) if kind == "all" else (tt.kind == kind).to_numpy()
-            rows.append(dict(engine=eng, rows=kind, **E.metrics(y[s], pred[s]),
+            rows.append(dict(engine=label, rows=kind, **E.metrics(y[s], pred[s]),
                              ci90_coverage=cover[s].mean()))
-        per.append(pd.DataFrame(dict(sample_id=tt.sample_id, engine=eng,
+        per.append(pd.DataFrame(dict(sample_id=tt.sample_id, engine=label,
                                      measured=y, predicted=pred, lo90=lo, hi90=hi)))
     m = pd.DataFrame(rows)
     say(m[["engine", "rows", "n", "mae", "rmse", "r2", "ci90_coverage"]]
@@ -248,7 +258,10 @@ def curve_section(a, fh):
     pd.concat(per).to_csv(Path(a.outdir) / "curve_model_loo.csv", index=False)
     say("\nThe power law is fitted on base oils only, so its blend rows are", fh)
     say("extrapolation (section 4). SVR/RF see di_pct and learn the blend offset", fh)
-    say("from 6 rows. Intervals are point-model spread + out-of-bag residuals.", fh)
+    say("from 6 rows. The mass balance is the power law on base oils, and on", fh)
+    say("blends the component sum + DI excess (section 4b), with the excess", fh)
+    say("refitted inside every bootstrap. Intervals are point-model spread +", fh)
+    say("out-of-bag residuals, pooled separately for base oils and blends.", fh)
 
 
 def bht_section(a, fh):
