@@ -44,8 +44,12 @@ Start the app from `C:\TGA_Char` (where the virtual environment lives) with
    - with the mass balance the prediction is about 2.9 wt%;
    - open "where the Noack comes from" to show each component's share plus
      the DI-package excess;
-   - switch Model to *SVR*, which predicts about 9.9 wt%. Viscosity cannot
-     represent a light base oil thickened by a heavy PAO.
+   - open *Compare with another model* → *SVR (RBF)*: a grey dotted curve
+     predicts about 9.9 wt%. Viscosity cannot represent a light base oil
+     thickened by a heavy PAO. Hold out a US 9,222,049 blend and SVR cannot
+     predict at all (the patent prints no VI); the mass balance still can.
+   - the nameplate above the plot always names the oil, the mode, the
+     measured Noack and any what-if changes.
 5. **Design a blend (2 min).** *Predict from datasheet*:
    - pick components and a DI package;
    - switch the package to *Unknown* and watch the interval widen. The excess
@@ -77,6 +81,8 @@ Start the app from `C:\TGA_Char` (where the virtual environment lives) with
 | 12 | **File upload** | Reads a raw TGA export (CSV/XLSX), fits it, and overlays it | New lab runs can be checked against the model immediately | app sidebar |
 | 13 | **Validation suite** | Leave-one-out, leave-one-package-out, additive-free check, treat-rate test, misprint sensitivity | Each accuracy number below comes from a test the model did not train on | `analysis/run.py` |
 | 14 | **Reports** | Technical report, Q&A, this guide | Reproducible write-up; every claim is linked to a section of `report.txt` | `docs/` |
+| 15 | **One prediction model, others for comparison** | The mass balance is the only prediction model; the power law, SVR and random forest draw an optional grey comparison curve | One answer instead of four, while the demo can still show why the others fail | sidebar → *Compare with another model* |
+| 16 | **Oil nameplate** | Bordered header above the results: oil name, mode, class, measured Noack and method, recipe, source, active what-if changes | Always clear which oil and which scenario is on screen | above the plot |
 
 ---
 
@@ -331,6 +337,30 @@ Practical savings:
 - **Why not just use machine learning?** It was tried. On 15 base oils every
   ML model lost to the one-parameter viscosity law (§2). On finished oils,
   SVR and random forest have negative R²: they cannot see composition.
+- **Why not a neural network or KNN?** Both were tested leave-one-out on the
+  15 base oils (December 2026, not yet in `report.txt`):
+
+  | Model | MAE (wt%) | R² | Worst miss (wt%) |
+  |---|---|---|---|
+  | Power law (2 numbers) | **1.51** | **0.981** | 3.5 |
+  | KNN, k = 3 | 2.5–3.0 | 0.74–0.78 | 23 |
+  | Neural network, 8 hidden units | 3.3–3.4 | 0.79–0.87 | 11–20 |
+  | SVR | 2.8 | 0.83 | 18 |
+
+  - Too little data: the smallest network has 65 parameters for 15 oils, and
+    its error moved from 3.0 to 4.9 wt% with the random seed alone.
+  - KNN and random forests cannot predict outside the range they were
+    trained on: the 23 wt% miss is the most volatile oil (49 wt%).
+  - The physics is known: volatility follows molecular size, which follows
+    viscosity, one smooth curve with two constants.
+  - A finished oil is a recipe of any number of components. These models need
+    one fixed list of numbers per oil, which loses the lightest component,
+    the one that sets the volatility.
+  - Honest caveat: trained only on oils below 7 cSt, KNN predicted the five
+    heavier oils better than the power law (MAE 0.99 vs 1.61 wt%), because
+    they all sit at 3–5 wt%. It still predicted 4 wt% for one at 0.9.
+  - Worth revisiting with a few hundred measured oils, or with full TGA curves
+    as the input.
 - **Why trust patent data?** Values were cross-checked between patents that
   share samples. Misprints and duplicates are documented in
   `model_report.md` §2.1, and one questionable blend is reported but kept out
