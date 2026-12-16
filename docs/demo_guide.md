@@ -19,6 +19,7 @@ The full derivations are in `docs/model_report.md`.
 | How many runs? | **4.** A base oil with a known Noack, jet oil + 2 % BHT, a commercial engine oil, and the base oil + 1 % BHT. With only 2, do the first two. More is not worth paying for until these results are in. |
 | How accurate is the Noack prediction? | Base oils: ±1.5 wt% on average. Finished oils with known composition and DI package: ±0.4 wt% (TGA data). Package unknown: ±1.3 wt%. |
 | How accurate is the rest of the curve? | Only as good as the assumed curve width. For an unmeasured oil, T50 and the DTG peak could be off by **10–30 °C**. This is the largest open error, and the runs below target it. |
+| Are we within 95 %? | **Only for finished oils with a known package** (score 97/100). Finished oils score 86–97; base oils 64 by % error but 98 by variance explained; precision of the prediction band is about 55. Scorecard in 4.4. |
 
 ---
 
@@ -158,6 +159,57 @@ this guess with a measurement. That is why it is run 1 in the plan.
 So, roughly: **base oils are near their floor** (1.5 wt% model error against
 roughly 1 wt% data scatter), and **finished oils with a known package are at
 it**.
+
+### 4.4 Scorecard on a 1–100 scale
+
+Score = 100 minus the median error as a % of the measured value. Every
+number comes from oils held out of training (`curve_model_loo.csv` and
+`blend_mass_balance_loo.csv`, interaction model, datasheet PAO values).
+
+**Overall the model is not within 95 % on everything.** One part reaches it:
+Noack of a finished oil whose DI package is known.
+
+**Accuracy (how close a prediction is to the measured value):**
+
+| What is predicted | Score | Detail |
+|---|---|---|
+| Noack, finished oil, package known | **97** | Median error 3 %; 61 % of blends within 5 %, 83 % within 10 % (17 blends) |
+| Noack, finished oil, app pipeline | **94** | Median error 6 %; every blend within ±2 wt% (18 blends) |
+| Noack, finished oil, package unknown | **86** | Median error 14 %; 44 % within 10 % (18 blends) |
+| Noack, base oil | **64** by % error; **98** by variance explained (R² 0.98) | Average error 1.6 wt%; 73 % of oils within ±2 wt% (15 oils) |
+| Curve shape away from 250 °C | not scored | Never tested against a measured curve; sensitivity 10–30 °C |
+| BHT at doses other than 1 % | not scored | Never measured |
+
+Base-oil scores are low in % terms because the error is roughly constant in
+wt%, not in %. Several base oils have a Noack of only 1–2 wt%, so a 0.5 wt%
+miss counts as 25–50 %. On the 30–50 wt% oils the same model is within a few
+percent.
+
+**Precision (how tight the predictions are):**
+
+| What | Score | Detail |
+|---|---|---|
+| Model 90 % prediction band | **about 55** | Median width 6.2 wt% (±3.1), about ±45 % of a typical value. Deliberately conservative: 97 % of held-out oils fall inside it against a 90 % target |
+| TGA instrument, peak temperature | **about 99** | ±2 °C at about 300 °C (literature repeatability) |
+| Patent Noack data | **about 90** | Same-package blends scatter by about ±1 wt% around 10 wt% |
+
+The model is **more accurate than it is precise**: predictions usually land
+close, but the range it can promise is still wide. The width comes mostly from
+having 33 oils and from the DI-package effect.
+
+**How to state it:** "On oils held out of training, Noack is predicted to
+1.2 wt% on average (R² 0.98). Finished oils with a known additive package are
+within 3 % median error, and 97 % of held-out oils fall inside the 90 %
+prediction band. The full curve shape and BHT doses other than 1 % are not
+yet tested; that is what the 4 TGA runs are for." A single "X % accurate"
+figure would hide the differences between these cases.
+
+**What raises the scores:**
+
+- The 4 TGA runs make the curve and BHT rows scoreable at all.
+- More published finished-oil data tightens the band and lifts the
+  unknown-package score.
+- A separate viscosity law for mineral oils helps base oils outside GTL.
 
 ---
 
