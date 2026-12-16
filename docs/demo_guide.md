@@ -25,7 +25,8 @@ The full derivations are in `docs/model_report.md`.
 
 ## 2. Suggested demo flow (about 15 minutes)
 
-Start the app with `.venv\Scripts\streamlit run simulator/app.py`.
+Start the app from `C:\TGA_Char` (where the virtual environment lives) with
+`.venv\Scripts\streamlit run TGA-Characterization-Project\simulator\app.py`.
 
 1. **The data (1 min).** README "Data" table: every number traces to a
    patent, datasheet or paper, and nothing is invented. Mention that the
