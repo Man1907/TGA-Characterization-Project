@@ -993,7 +993,7 @@ is most likely its additive system and any lighter ester components
 
 ## 7. Limitations and threats to validity
 
-1. **Single-point training data.** 27 training oils supply one number each;
+1. **Single-point training data.** 33 training oils supply one number each;
    their curve *shape* is a prior taken from three measured curves at
    ~10 °C min⁻¹. The width prior combines a hydrocarbon oil (29.1 °C) and an
    ester oil (17.1–20.3 °C); its value is a median of three, not a
